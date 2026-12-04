@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef3f1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Day">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>My Day Tracker</title>
+<style>
+:root{
+  --bg:#eef3f1; --card:#fafcfb; --ink:#2c3e3b; --mute:#7b8d89; --line:#dde7e3;
+  --accent:#5b9a8b; --accent-ink:#fff; --soft:#e0eeea; --danger:#b9776e;
+  --shadow:0 1px 2px rgba(60,90,85,.04),0 6px 18px rgba(60,90,85,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#182123;--card:#1f2b2d;--ink:#e2ece9;--mute:#8da39f;--line:#2b3b3d;--accent:#7bbfae;--accent-ink:#10251f;--soft:#223735;--danger:#d99088;--shadow:none}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+h1{font-size:20px;margin:0;letter-spacing:-.01em}
+.datebar{display:flex;align-items:center;gap:6px}
+.datebar .d{font-weight:600;min-width:150px;text-align:center}
+.ib{border:1px solid var(--line);background:var(--card);border-radius:10px;width:36px;height:36px;display:grid;place-items:center;font-size:18px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{padding:4px 9px;font-size:13px}
+.btn.danger{color:var(--danger)}
+.btn.on{background:var(--soft);border-color:var(--accent)}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
+.actions .spacer{flex:1}
+.status{font-size:12px;color:var(--mute)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-weight:600;font-size:14px;white-space:nowrap}
+.tab.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:12px}
+.wd{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 0;text-align:center;font-size:12px;color:var(--mute);font:inherit;font-size:12px}
+.wd b{display:block;font-size:17px;color:var(--ink)}
+.wd.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--soft)}
+.wd .n{display:block;font-size:11px;color:var(--accent);font-weight:700;min-height:14px}
+.progress{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.progress .t{display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px;gap:8px}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .25s}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card h2{font-size:16px;margin:0 0 6px;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.card h2 .cnt{margin-left:auto;font-size:12px;color:var(--mute);font-weight:600}
+.card h2 .chev{color:var(--mute);width:14px;font-size:12px}
+.card.folded h2{margin-bottom:0}
+.itemrow{display:flex;align-items:center;border-top:1px solid var(--line)}
+.itemrow:first-of-type{border-top:0}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:10px 6px;border-radius:10px}
+.itemrow .item{flex:1;min-width:0}
+.item:active{background:var(--soft)}
+.item.kid{padding:7px 6px 7px 34px}
+.box{flex:none;width:24px;height:24px;border-radius:8px;border:2px solid var(--mute);display:grid;place-items:center;color:transparent;font-weight:900;font-size:15px;transition:all .12s}
+.item.kid .box{width:20px;height:20px;border-radius:7px;font-size:13px}
+.item.done .box{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.item.part .box{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.item.done .tx{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--accent)}
+.kt{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;color:var(--mute);margin-left:4px}
+.extras{margin-top:6px;border-top:1px dashed var(--line);padding-top:8px}
+.extra{display:flex;align-items:center;gap:8px;padding:4px 6px}
+.extra .box{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.extra .tx{flex:1}
+.extra.kid{padding-left:38px;color:var(--mute)}
+.row{display:flex;gap:6px;margin-top:8px}
+.row.indent{margin-left:34px}
+.row input,.row select{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px}
+.note{width:100%;margin-top:8px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;resize:vertical;min-height:44px}
+.lbl{font-size:12px;color:var(--mute);font-weight:600;margin-top:10px;display:block}
+.edit-row{display:flex;gap:6px;align-items:center;margin:4px 0}
+.edit-row.kid{margin-left:28px}
+.edit-row input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 9px}
+.edit-row input.emoji{flex:none;width:52px;text-align:center}
+.empty{color:var(--mute);text-align:center;padding:18px 8px}
+.overlay{position:fixed;inset:0;background:rgba(20,35,32,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+@media(min-width:640px){.overlay{align-items:center}}
+.modal{background:var(--card);width:100%;max-width:580px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px}
+@media(min-width:640px){.modal{border-radius:20px}}
+.modal h3{margin:0 0 8px;font-size:18px}
+.modal h4{margin:18px 0 6px;font-size:14px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:6px 12px;font-weight:600}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.sum-day{margin:14px 0 6px;font-weight:700}
+.sum-area{margin:8px 0 2px;font-weight:600}
+.sum-line{padding-left:6px}
+.sum-kid{padding-left:28px;color:var(--mute)}
+.sum-note{padding-left:6px;color:var(--mute);font-style:italic}
+.sum-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:14px;z-index:20}
+.banner{background:var(--soft);border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0}
+.ch{text-align:center;font-size:12px;color:var(--mute);font-weight:600}
+.cd{border:1px solid var(--line);background:var(--card);border-radius:10px;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600;font-size:15px;padding:0}
+.cd span{font-size:11px;min-height:13px;color:var(--accent);font-weight:700}
+.cd.l1{background:var(--soft)}
+.cd.l2{background:color-mix(in srgb,var(--accent) 32%,var(--card))}
+.cd.l3{background:color-mix(in srgb,var(--accent) 58%,var(--card));color:var(--accent-ink)}
+.cd.l3 span{color:var(--accent-ink)}
+.cd.tod{outline:2px solid var(--mute);outline-offset:-2px}
+.cd.sel{box-shadow:0 0 0 2px var(--accent)}
+/* check-in */
+.metric{padding:8px 0;border-top:1px solid var(--line)}
+.metric:first-of-type{border-top:0}
+.mh{display:flex;align-items:center;gap:8px}
+.mh .me{font-size:26px;width:34px;text-align:center}
+.mh b{font-weight:600}
+.mh .mv{margin-left:auto;font-weight:700;color:var(--accent);font-size:18px}
+.scale{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
+.sc{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 0;font-size:13px;font-weight:600;color:var(--mute)}
+.sc.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.hint{font-size:11px;color:var(--mute);margin-top:3px}
+/* stats */
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:480px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
+.tile b{display:block;font-size:22px;color:var(--accent)}
+.tile span{font-size:12px;color:var(--mute)}
+.hb{display:grid;grid-template-columns:110px 1fr 30px;align-items:center;gap:8px;margin:5px 0;font-size:14px}
+.hb .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb b{text-align:right}
+.wdbars{display:flex;gap:6px;align-items:flex-end;height:80px}
+.wdbars div{flex:1;text-align:center;font-size:11px;color:var(--mute)}
+.wdbars i{display:block;background:var(--accent);border-radius:6px 6px 0 0;opacity:.8;margin-bottom:3px}
+.insight{background:var(--soft);border-radius:10px;padding:8px 12px;font-size:14px;margin:6px 0}
+.spark{width:100%;height:64px;display:block}
+.sparkrow{margin:8px 0}
+.sparkrow .sh{display:flex;justify-content:space-between;font-size:14px}
+.tidyrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.tidyrow .tx{flex:1;min-width:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>My Day</h1>
+    <div class="datebar">
+      <button class="ib" data-act="prev" aria-label="Previous day">‹</button>
+      <div class="d" id="dlabel"></div>
+      <button class="ib" data-act="next" aria-label="Next day">›</button>
+    </div>
+  </header>
+  <div id="banner"></div>
+  <div class="actions">
+    <button class="btn primary" data-act="summary">📋 What did I do?</button>
+    <button class="btn" data-act="opencal">📅 Calendar</button>
+    <button class="btn" data-act="openstats">📊 Stats</button>
+    <button class="btn" data-act="opentidy">🧹 Tidy</button>
+    <button class="btn" data-act="openbk">💾 Backup</button>
+    <button class="btn" data-act="openac" id="syncbtn">☁️ Sync</button>
+    <button class="btn" data-act="today">Today</button>
+    <span class="spacer"></span>
+    <button class="btn" data-act="edit" id="editbtn">✏️ Edit areas</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="week" id="week"></div>
+  <div id="main"></div>
+  <div class="status" id="status" style="text-align:center;margin-top:8px"></div>
+</div>
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return keyOf(d); };
+const fmtLong = k => parseKey(k).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+const fmtShort = k => parseKey(k).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const METRICS = [
+  { k: 'happy', name: 'Happiness', hint: '1 = very low · 10 = great', emo: ['😭', '😢', '😞', '😕', '😐', '🙂', '😊', '😄', '😁', '🤩'] },
+  { k: 'energy', name: 'Energy', hint: '1 = drained · 10 = full of energy', emo: ['😵', '😴', '🥱', '😪', '😐', '🙂', '💪', '⚡', '🔥', '🚀'] },
+  { k: 'anx', name: 'Anxiety', hint: '1 = calm · 10 = very anxious', emo: ['😌', '🙂', '😊', '😐', '😬', '😟', '😰', '😨', '😖', '😱'], bad: true },
+  { k: 'mental', name: 'Mental health', hint: '1 = struggling · 10 = thriving', emo: ['⛈️', '🌧️', '🌧️', '☁️', '🌥️', '⛅', '🌤️', '☀️', '☀️', '🌈'] },
+  { k: 'health', name: 'Physical health', hint: '1 = unwell · 10 = excellent', emo: ['🤒', '🤕', '😷', '😕', '😐', '🙂', '💪', '💪', '🏃', '🏆'] },
+];
+
+const DEFAULT_AREAS = () => [
+  { name: 'Work', emoji: '💼', items: ['Finished an important task', 'Had a focused work block', 'Helped a teammate'] },
+  { name: 'Study', emoji: '📚', items: ['Studied 30+ minutes', 'Reviewed my notes', 'Learned something new'] },
+  { name: 'Prayer', emoji: '🤲', items: ['Prayed on time', 'Read / reflected', 'Made dua / gratitude'] },
+  { name: 'Mental health', emoji: '🧠', items: ['Took a mindful break', 'Went for a walk', 'Wrote down how I feel', 'Slept well'] },
+  { name: 'Family', emoji: '👨‍👩‍👧', items: ['Quality time with family', 'Called someone I care about', 'Helped at home'] },
+  { name: 'Myself', emoji: '🌱', items: ['Exercised', 'Read something', 'Did something I enjoy'] },
+].map(a => ({ id: uid(), name: a.name, emoji: a.emoji, items: a.items.map(t => ({ id: uid(), text: t, kids: [] })) }));
+
+let cfg = { areas: [] };
+let days = {};            // key -> {done:{id:{t,a,p?,pt?}}, extras:[{id,a,t,kids:[{id,t}]}], notes:{}, scores:{}}
+let cur = keyOf(new Date());
+let view = 'all';
+let editMode = false;
+let sum = null, cal = null, st = null, td = null, bk = null, ac = null, ready = false, pendingRender = false;
+let confirmDel = null;
+let openKids = {}, openXKid = {}, openEditKids = {};
+let ui = Object.assign({ collapsed: {}, hideDone: false, checkinOpen: true, ignored: {} }, (function () { try { return JSON.parse(localStorage.getItem('mydaytracker:ui')) || {}; } catch (e) { return {}; } })());
+const saveUi = () => { try { localStorage.setItem('mydaytracker:ui', JSON.stringify(ui)); } catch (e) {} };
+
+/* ---------- storage + sync (local first, optional Supabase cloud) ---------- */
+const LS = 'mydaytracker:';
+function lsGet(k) { try { const v = localStorage.getItem(LS + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) {} }
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
+const SBC = window.MYDAY_CONFIG || {};
+const SB = SBC.supabaseUrl && SBC.supabaseKey ? { url: SBC.supabaseUrl.replace(/\/+$/, ''), key: SBC.supabaseKey } : null;
+let session = lsGet('session');
+let dirty = new Set(lsGet('dirty') || []);
+let syncing = false, pushTimer = null;
+const saveDirty = () => lsSet('dirty', [...dirty]);
+function setStatus(t) { document.getElementById('status').textContent = t || ''; }
+async function loadKey(k) { return lsGet(k); }
+function saveKey(k, v) {
+  v._u = Date.now(); lsSet(k, v);
+  if (SB) { dirty.add(k); saveDirty(); }
+  if (SB && session) { clearTimeout(pushTimer); setStatus('Saving…'); pushTimer = setTimeout(() => sync(), 1200); }
+}
+const saveCfg = () => saveKey('config', cfg);
+const saveDay = k => saveKey('day-' + k, days[k]);
+function localDocKeys() {
+  const out = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(LS)) { const n = k.slice(LS.length); if (n === 'config' || n.startsWith('day-')) out.push(n); } } } catch (e) {}
+  return out;
+}
+
+async function authReq(path, body) {
+  const r = await fetch(SB.url + path, { method: 'POST', headers: { apikey: SB.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error_description || j.msg || j.message || j.error || ('Error ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+function setSession(j) {
+  session = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (j.expires_in || 3600), user: { id: j.user && j.user.id, email: j.user && j.user.email } };
+  lsSet('session', session);
+}
+async function ensureToken() {
+  if (!session) throw new Error('signed out');
+  if (session.expires_at * 1000 - Date.now() > 60000) return session.access_token;
+  try { setSession(await authReq('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh_token })); }
+  catch (e) { if (e.status >= 400 && e.status < 500) { session = null; lsSet('session', null); renderBanner(); } throw e; }
+  return session.access_token;
+}
+async function rest(path, opts = {}) {
+  const t = await ensureToken();
+  const r = await fetch(SB.url + '/rest/v1/' + path, { ...opts, headers: { apikey: SB.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+  if (!r.ok) { const e = new Error('Sync error ' + r.status); e.status = r.status; throw e; }
+  return opts.method === 'POST' ? null : r.json();
+}
+function applyRemote(key, data) {
+  if (key === 'config' && Array.isArray(data.areas)) cfg = data;
+  else if (key.startsWith('day-')) { const k = key.slice(4); days[k] = { done: data.done || {}, extras: data.extras || [], notes: data.notes || {}, scores: data.scores || {}, _u: data._u }; }
+}
+async function sync() {
+  if (!SB || !session || syncing) return;
+  if (!navigator.onLine) { setStatus('Offline — will sync when you’re back online'); return; }
+  syncing = true;
+  let changed = false;
+  try {
+    let since = lsGet('lastpull');
+    const first = !since, seen = new Set();
+    let pages = 0;
+    for (;;) {
+      const q = 'tracker_docs?select=key,data,updated_at&order=updated_at.asc&limit=1000' + (since ? '&updated_at=gte.' + encodeURIComponent(since) : '');
+      const rows = await rest(q);
+      rows.forEach(r => {
+        seen.add(r.key);
+        const loc = lsGet(r.key), ru = (r.data && r.data._u) || 0, lu = (loc && loc._u) || 0;
+        if (!loc || ru > lu || (first && r.key === 'config')) { lsSet(r.key, r.data); applyRemote(r.key, r.data); changed = true; dirty.delete(r.key); }
+        else if (lu > ru) dirty.add(r.key);
+      });
+      const last = rows.length ? rows[rows.length - 1].updated_at : null;
+      if (rows.length < 1000 || !last || last === since || ++pages > 30) { if (last) since = last; break; }
+      since = last;
+    }
+    if (first) localDocKeys().forEach(k => { if (!seen.has(k)) dirty.add(k); });
+    lsSet('lastpull', since || '1970-01-01T00:00:00+00:00');
+    const keys = [...dirty], pushed = {};
+    const body = [];
+    keys.forEach(k => { const v = lsGet(k); if (v) { pushed[k] = v._u; body.push({ user_id: session.user.id, key: k, data: v }); } });
+    if (body.length) await rest('tracker_docs?on_conflict=user_id,key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(body) });
+    keys.forEach(k => { const v = lsGet(k); if (!v || pushed[k] === undefined || v._u === pushed[k]) dirty.delete(k); });
+    saveDirty();
+    setStatus('Synced ✓ ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    if (changed && ready) { const ae = document.activeElement; if (ae && /INPUT|TEXTAREA/.test(ae.tagName)) pendingRender = true; else render(); }
+  } catch (e) {
+    setStatus(session ? 'Couldn’t sync right now — will retry' : '');
+  } finally { syncing = false; }
+}
+async function accountAction(mode, email, pw) {
+  const j = await authReq(mode === 'up' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { email, password: pw });
+  if (!j.access_token) return 'confirm';
+  const owner = lsGet('owner');
+  if (owner && owner !== (j.user && j.user.id)) { localDocKeys().forEach(k => { try { localStorage.removeItem(LS + k); } catch (e) {} }); lsSet('lastpull', null); dirty = new Set(); saveDirty(); days = {}; cfg = { areas: [] }; }
+  setSession(j); lsSet('owner', j.user.id);
+  return 'ok';
+}
+function signOut() { session = null; lsSet('session', null); setStatus(''); renderBanner(); }
+function renderAccount() {
+  let body = '<h3>☁️ Sync</h3>';
+  if (!SB) body += '<div class="insight">Cloud sync isn’t switched on in this copy yet. Your data is saved on this device. Use Backup to move it.</div>';
+  else if (session) {
+    body += `<div class="insight">Signed in as <b>${esc(session.user.email || '')}</b>. Your areas and days sync automatically in the background.</div>
+      <div class="status" id="acstatus" style="margin:8px 0">${esc(document.getElementById('status').textContent || '')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="syncnow">Sync now</button><button class="btn" data-act="signout">Sign out</button></div>
+      <div class="hint" style="margin-top:10px">Sign in with the same email and password on your other devices. Everything works offline and syncs when you’re back online.</div>`;
+  } else {
+    body += `<div class="hint">Use the same email and password on every device.</div>
+      <input class="note" type="email" data-acemail placeholder="Email" autocomplete="email" style="min-height:0">
+      <input class="note" type="password" data-acpw placeholder="Password (6+ characters)" autocomplete="current-password" style="min-height:0">
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" data-act="acin" style="flex:1">Sign in</button><button class="btn" data-act="acup" style="flex:1">Create account</button></div>`;
+    if (ac && ac.msg) body += `<div class="insight">${esc(ac.msg)}</div>`;
+  }
+  document.getElementById('modal').innerHTML = closer(body + '<div style="margin-top:16px"><button class="btn" data-act="closepanel" style="width:100%">Close</button></div>');
+}
+
+/* ---------- backup & restore ---------- */
+function gatherAll() {
+  const out = {};
+  localDocKeys().forEach(k => { if (k.startsWith('day-')) { const v = lsGet(k); if (v && v.done) out[k.slice(4)] = v; } });
+  Object.entries(days).forEach(([k, v]) => { if (dayMains(v).length || Object.keys(v.notes).length || Object.keys(v.scores).length) out[k] = v; });
+  return { app: 'mydaytracker', version: 1, exported: new Date().toISOString(), config: cfg, days: out };
+}
+function parseBackup(text) {
+  let o; try { o = JSON.parse(text); } catch (e) { return { err: 'That doesn’t look like a backup.' }; }
+  if (!o || o.app !== 'mydaytracker' || !o.config || !Array.isArray(o.config.areas) || typeof o.days !== 'object') return { err: 'This isn’t a My Day backup.' };
+  return { config: o.config, days: o.days || {}, n: Object.keys(o.days || {}).length, date: o.exported };
+}
+function downloadFile(name, text) {
+  const u = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 5000);
+}
+function renderBackup() {
+  const p = bk.pending;
+  let body = `<h3>💾 Backup & restore</h3><div class="hint">A backup file is your own extra copy, and the way to bring data over from the Claude version.</div>
+    <h4>Back up</h4><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="bkdownload">⬇️ Download backup</button><button class="btn" data-act="bkcopy">Copy as text</button></div>`;
+  if (bk.msg) body += `<div class="insight">${esc(bk.msg)}</div>`;
+  if (bk.json) body += `<textarea class="note" readonly rows="5">${esc(bk.json)}</textarea>`;
+  body += `<h4>Restore</h4><div class="hint">Choose a backup file, or paste its text.</div>
+    <input type="file" accept=".json,application/json" data-bkfile style="margin:8px 0;display:block">
+    <textarea class="note" data-bkpaste rows="3" placeholder="…or paste backup text here"></textarea>
+    <div style="margin-top:8px"><button class="btn" data-act="bkload">Check pasted text</button></div>`;
+  if (bk.err) body += `<div class="insight" style="color:var(--danger)">${esc(bk.err)}</div>`;
+  if (p) body += `<div class="insight">Found ${p.config.areas.length} areas and ${p.n} days${p.date ? ' (saved ' + esc(new Date(p.date).toLocaleDateString()) + ')' : ''}. Restoring replaces your areas and overwrites the days that are in the backup. Other days stay as they are.<div style="margin-top:8px;display:flex;gap:8px"><button class="btn primary" data-act="bkconfirm">Restore now</button><button class="btn" data-act="bkcancel">Cancel</button></div></div>`;
+  document.getElementById('modal').innerHTML = closer(body + '<div style="margin-top:16px"><button class="btn" data-act="closepanel" style="width:100%">Close</button></div>');
+}
+
+const blankDay = () => ({ done: {}, extras: [], notes: {}, scores: {} });
+async function getDay(k) {
+  if (days[k]) return days[k];
+  const v = await loadKey('day-' + k);
+  days[k] = v && v.done ? { done: v.done || {}, extras: v.extras || [], notes: v.notes || {}, scores: v.scores || {} } : blankDay();
+  return days[k];
+}
+const dayOf = k => days[k] || blankDay();
+function ensureDay(k) { if (!days[k]) days[k] = blankDay(); return days[k]; }
+
+/* "mains" = things done, where a task with branches counts once */
+function dayMains(d) {
+  const out = [], seen = new Set();
+  Object.values(d.done).forEach(v => {
+    if (v.p) { if (seen.has(v.p)) return; seen.add(v.p); out.push({ a: v.a, t: v.pt || v.t }); }
+    else out.push({ a: v.a, t: v.t });
+  });
+  d.extras.forEach(e => out.push({ a: e.a, t: e.t }));
+  return out;
+}
+const countOf = k => days[k] ? dayMains(days[k]).length : 0;
+
+/* ---------- task state (with branches) ---------- */
+const kidsOf = i => i.kids || [];
+function itemState(i, d) {
+  const kids = kidsOf(i);
+  if (!kids.length) return d.done[i.id] ? 'full' : 'none';
+  const n = kids.filter(k => d.done[k.id]).length;
+  if (n === 0) return d.done[i.id] ? 'full' : 'none';
+  return n === kids.length ? 'full' : 'part';
+}
+function areaCounts(a, d) {
+  let done = 0, total = 0;
+  a.items.forEach(i => {
+    const kids = kidsOf(i);
+    if (!kids.length) { total++; if (d.done[i.id]) done++; }
+    else {
+      total += kids.length;
+      const n = kids.filter(k => d.done[k.id]).length;
+      done += (n === 0 && d.done[i.id]) ? kids.length : n;
+    }
+  });
+  return [done, total];
+}
+function toggleItem(areaId, itemId) {
+  const area = cfg.areas.find(a => a.id === areaId); if (!area) return;
+  const item = area.items.find(i => i.id === itemId); if (!item) return;
+  const d = ensureDay(cur), kids = kidsOf(item);
+  if (!kids.length) { if (d.done[itemId]) delete d.done[itemId]; else d.done[itemId] = { t: item.text, a: areaId }; }
+  else {
+    if (itemState(item, d) === 'full') { delete d.done[itemId]; kids.forEach(k => delete d.done[k.id]); }
+    else { delete d.done[itemId]; kids.forEach(k => { d.done[k.id] = { t: k.text, a: areaId, p: itemId, pt: item.text }; }); }
+  }
+  saveDay(cur); render();
+}
+function toggleKid(areaId, itemId, kidId) {
+  const area = cfg.areas.find(a => a.id === areaId); if (!area) return;
+  const item = area.items.find(i => i.id === itemId); if (!item) return;
+  const kid = kidsOf(item).find(k => k.id === kidId); if (!kid) return;
+  const d = ensureDay(cur);
+  delete d.done[itemId];
+  if (d.done[kidId]) delete d.done[kidId]; else d.done[kidId] = { t: kid.text, a: areaId, p: itemId, pt: item.text };
+  saveDay(cur); render();
+}
+function addExtra(areaId, text) {
+  text = text.trim(); if (!text) return;
+  ensureDay(cur).extras.push({ id: uid(), a: areaId, t: text, kids: [] });
+  saveDay(cur); render();
+}
+
+/* ---------- render ---------- */
+function render() {
+  if (!ready) { document.getElementById('main').innerHTML = '<div class="empty">Loading…</div>'; return; }
+  document.getElementById('dlabel').textContent = cur === keyOf(new Date()) ? 'Today · ' + fmtShort(cur) : fmtShort(cur);
+  document.getElementById('editbtn').textContent = editMode ? '✅ Done editing' : '✏️ Edit areas';
+  renderBanner(); renderTabs(); renderWeek();
+  const main = document.getElementById('main');
+  if (!cfg.areas.length && !editMode) main.innerHTML = '<div class="empty">No areas yet. Tap “Edit areas” to create your first one.</div>';
+  else main.innerHTML = (editMode ? '' : renderProgress() + renderTools() + (view === 'all' ? renderCheckin() : '')) + renderCards() + (editMode && view === 'all' ? '<button class="btn" data-act="addarea">＋ Add an area</button>' : '');
+  if (sum) renderSummary(); else if (cal) renderCal(); else if (st) renderStats(); else if (td) renderTidy(); else if (bk) renderBackup(); else if (ac) renderAccount(); else document.getElementById('modal').innerHTML = '';
+}
+function renderBanner() {
+  document.getElementById('banner').innerHTML = (SB && !session)
+    ? '<div class="banner" style="cursor:pointer" data-act="openac">☁️ Sign in to sync across your devices (saved on this device for now). Tap here.</div>' : '';
+  const sb = document.getElementById('syncbtn'); if (sb) sb.textContent = session ? '☁️ Synced' : '☁️ Sync';
+}
+function renderTabs() {
+  let h = `<button class="tab ${view === 'all' ? 'on' : ''}" data-act="view" data-id="all">✨ Everything</button>`;
+  cfg.areas.forEach(a => { h += `<button class="tab ${view === a.id ? 'on' : ''}" data-act="view" data-id="${esc(a.id)}">${esc(a.emoji)} ${esc(a.name)}</button>`; });
+  document.getElementById('tabs').innerHTML = h;
+}
+function renderWeek() {
+  let h = '';
+  for (let i = -6; i <= 0; i++) {
+    const k = addDays(cur, i), n = countOf(k);
+    h += `<button class="wd ${k === cur ? 'on' : ''}" data-act="goto" data-id="${k}">${WD[parseKey(k).getDay()]}<b>${parseKey(k).getDate()}</b><span class="n">${n ? '✓' + n : ''}</span></button>`;
+  }
+  document.getElementById('week').innerHTML = h;
+}
+function renderProgress() {
+  const d = dayOf(cur);
+  const areas = view === 'all' ? cfg.areas : cfg.areas.filter(a => a.id === view);
+  let done = 0, total = 0;
+  areas.forEach(a => { const [x, y] = areaCounts(a, d); done += x; total += y; });
+  const extra = d.extras.filter(e => view === 'all' || e.a === view).length;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const msg = done + extra === 0 ? 'Nothing yet — start with one small thing' : (done === total && total ? '🎉 Everything done!' : 'Nice work');
+  return `<div class="progress"><div class="t"><span>${done + extra} done${extra ? ` (${extra} extra)` : ''}</span><span style="color:var(--mute);font-weight:500;text-align:right">${esc(msg)}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+}
+function renderTools() {
+  const allFolded = cfg.areas.length && cfg.areas.every(a => ui.collapsed[a.id]);
+  return `<div class="tools">
+    ${view === 'all' ? `<button class="btn small" data-act="${allFolded ? 'unfoldall' : 'foldall'}">${allFolded ? '▾ Expand all' : '▸ Collapse all'}</button>` : ''}
+    <button class="btn small ${ui.hideDone ? 'on' : ''}" data-act="hidedone">${ui.hideDone ? '👁 Show completed' : '🙈 Hide completed'}</button></div>`;
+}
+function renderCheckin() {
+  const sc = dayOf(cur).scores || {};
+  const brief = METRICS.filter(m => sc[m.k]).map(m => `${m.emo[sc[m.k] - 1]} ${sc[m.k]}`).join('  ·  ') || 'Tap to log how you feel';
+  let h = `<div class="card ${ui.checkinOpen ? '' : 'folded'}"><h2 data-act="checkin"><span class="chev">${ui.checkinOpen ? '▾' : '▸'}</span><span>💗 How am I today?</span><span class="cnt">${ui.checkinOpen ? '' : esc(brief)}</span></h2>`;
+  if (ui.checkinOpen) {
+    METRICS.forEach(m => {
+      const v = sc[m.k];
+      h += `<div class="metric"><div class="mh"><span class="me">${v ? m.emo[v - 1] : '·'}</span><b>${m.name}</b><span class="mv">${v || ''}</span></div><div class="scale">`;
+      for (let n = 1; n <= 10; n++) h += `<button class="sc ${v === n ? 'on' : ''}" data-act="score" data-k="${m.k}" data-id="${n}">${n}</button>`;
+      h += `</div><div class="hint">${m.hint}</div></div>`;
+    });
+  }
+  return h + '</div>';
+}
+function renderCards() {
+  const d = dayOf(cur);
+  const areas = view === 'all' ? cfg.areas : cfg.areas.filter(a => a.id === view);
+  let h = '';
+  areas.forEach(a => { h += editMode ? renderEditCard(a) : renderCard(a, d); });
+  if (view === 'all' && !editMode) {
+    h += `<div class="card"><h2 style="cursor:default"><span>📝</span><span>How did my day go?</span></h2><textarea class="note" data-note="day" placeholder="Anything about today, good or bad…">${esc(d.notes.day || '')}</textarea></div>`;
+  }
+  return h;
+}
+function itemRows(a, i, d) {
+  const kids = kidsOf(i), s = itemState(i, d), n = kids.filter(k => d.done[k.id]).length;
+  let h = `<div class="itemrow"><button class="item ${s === 'full' ? 'done' : s === 'part' ? 'part' : ''}" data-act="toggle" data-a="${esc(a.id)}" data-id="${esc(i.id)}"><span class="box">${s === 'full' ? '✓' : s === 'part' ? '–' : ''}</span><span class="tx">${esc(i.text)}</span></button>`;
+  if (kids.length) h += `<button class="kt" data-act="kidopen" data-id="${esc(i.id)}">${n}/${kids.length} ${openKids[i.id] ? '▾' : '▸'}</button>`;
+  h += '</div>';
+  if (kids.length && openKids[i.id]) kids.forEach(k => {
+    h += `<button class="item kid ${d.done[k.id] ? 'done' : ''}" data-act="togglekid" data-a="${esc(a.id)}" data-i="${esc(i.id)}" data-id="${esc(k.id)}"><span class="box">${d.done[k.id] ? '✓' : ''}</span><span class="tx">${esc(k.text)}</span></button>`;
+  });
+  return h;
+}
+function renderCard(a, d) {
+  const folded = view === 'all' && ui.collapsed[a.id];
+  const [done, total] = areaCounts(a, d);
+  const extras = d.extras.filter(e => e.a === a.id);
+  let h = `<div class="card ${folded ? 'folded' : ''}"><h2 data-act="fold" data-a="${esc(a.id)}"><span class="chev">${folded ? '▸' : '▾'}</span><span>${esc(a.emoji)}</span><span>${esc(a.name)}</span><span class="cnt">${done}/${total}${extras.length ? ' +' + extras.length : ''}</span></h2>`;
+  if (folded) return h + '</div>';
+  if (!a.items.length) h += '<div class="empty" style="padding:8px">No items yet. Use “Edit areas” to add some.</div>';
+  let hidden = 0;
+  a.items.forEach(i => {
+    if (ui.hideDone && itemState(i, d) === 'full') { hidden++; return; }
+    h += itemRows(a, i, d);
+  });
+  if (hidden) h += `<div class="status" style="padding:6px">✓ ${hidden} completed hidden</div>`;
+  if (extras.length) {
+    h += '<div class="extras">';
+    extras.forEach(e => {
+      h += `<div class="extra"><span class="box">✓</span><span class="tx">${esc(e.t)}</span><button class="btn small" data-act="xkidtoggle" data-id="${esc(e.id)}">＋ branch</button><button class="btn small" data-act="delextra" data-id="${esc(e.id)}" aria-label="Remove">✕</button></div>`;
+      (e.kids || []).forEach(k => { h += `<div class="extra kid"><span class="tx">↳ ${esc(k.t)}</span><button class="btn small" data-act="delxkid" data-id="${esc(e.id)}" data-k="${esc(k.id)}" aria-label="Remove">✕</button></div>`; });
+      if (openXKid[e.id]) h += `<div class="row indent"><input data-add-xkid="${esc(e.id)}" placeholder="Which part did you do?" maxlength="200"><button class="btn small" data-act="addxkid" data-id="${esc(e.id)}">Add</button></div>`;
+    });
+    h += '</div>';
+  }
+  h += `<div class="row"><input data-add-extra="${esc(a.id)}" placeholder="Something else I did…" maxlength="200"><button class="btn small" data-act="addextra" data-a="${esc(a.id)}">Add</button></div>`;
+  if (view !== 'all' || d.notes[a.id]) {
+    h += `<textarea class="note" data-note="${esc(a.id)}" placeholder="Note for ${esc(a.name)} today…">${esc(d.notes[a.id] || '')}</textarea>`;
+  }
+  return h + '</div>';
+}
+function renderEditCard(a) {
+  let h = `<div class="card"><div class="edit-row"><input class="emoji" data-edit="aemoji" data-a="${esc(a.id)}" value="${esc(a.emoji)}" maxlength="4"><input data-edit="aname" data-a="${esc(a.id)}" value="${esc(a.name)}" maxlength="40"></div>`;
+  h += '<span class="lbl">Things I do here. Use ⤷ to give a task branches (parts I might do separately).</span>';
+  a.items.forEach(i => {
+    const kids = kidsOf(i);
+    h += `<div class="edit-row"><input data-edit="item" data-a="${esc(a.id)}" data-id="${esc(i.id)}" value="${esc(i.text)}" maxlength="120"><button class="btn small ${openEditKids[i.id] || kids.length ? 'on' : ''}" data-act="editkids" data-id="${esc(i.id)}" title="Branches">⤷${kids.length ? ' ' + kids.length : ''}</button><button class="btn small" data-act="delitem" data-a="${esc(a.id)}" data-id="${esc(i.id)}" aria-label="Remove">✕</button></div>`;
+    if (openEditKids[i.id]) {
+      kids.forEach(k => { h += `<div class="edit-row kid"><input data-edit="kid" data-a="${esc(a.id)}" data-i="${esc(i.id)}" data-id="${esc(k.id)}" value="${esc(k.text)}" maxlength="120"><button class="btn small" data-act="delkid" data-a="${esc(a.id)}" data-i="${esc(i.id)}" data-id="${esc(k.id)}" aria-label="Remove">✕</button></div>`; });
+      h += `<div class="row indent"><input data-add-kid="${esc(i.id)}" data-a="${esc(a.id)}" placeholder="Add a branch…" maxlength="120"><button class="btn small" data-act="addkid" data-a="${esc(a.id)}" data-id="${esc(i.id)}">Add</button></div>`;
+    }
+  });
+  h += `<div class="row"><input data-add-item="${esc(a.id)}" placeholder="Add a new item…" maxlength="120"><button class="btn small" data-act="additem" data-a="${esc(a.id)}">Add</button></div>`;
+  h += `<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" data-act="up" data-a="${esc(a.id)}">↑ Move up</button><button class="btn small" data-act="down" data-a="${esc(a.id)}">↓ Move down</button><span style="flex:1"></span><button class="btn small danger" data-act="delarea" data-a="${esc(a.id)}">${confirmDel === a.id ? 'Tap again to delete' : '🗑 Delete area'}</button></div></div>`;
+  return h;
+}
+
+/* ---------- calendar + ranges ---------- */
+function monthKeys(m) { const [y, mo] = m.split('-').map(Number); const n = new Date(y, mo, 0).getDate(); return Array.from({ length: n }, (_, i) => m + '-' + pad(i + 1)); }
+function addMonth(m, n) { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+function rangeKeys() {
+  if (sum.range === 'week') return [-6, -5, -4, -3, -2, -1, 0].map(n => addDays(cur, n));
+  if (sum.range === 'month') return monthKeys(sum.month || cur.slice(0, 7));
+  if (sum.range === 'custom') {
+    let a = sum.from, b = sum.to; if (a > b) [a, b] = [b, a];
+    const out = []; for (let k = a, i = 0; k <= b && i < 366; k = addDays(k, 1), i++) out.push(k); return out;
+  }
+  return [cur];
+}
+function lastKeys(n) { const t = keyOf(new Date()); return Array.from({ length: n }, (_, i) => addDays(t, -(n - 1 - i))); }
+const closer = (inner) => `<div class="overlay" data-act="closepanel"><div class="modal" data-stop>${inner}</div></div>`;
+async function renderCal() {
+  const keys = monthKeys(cal.month);
+  await Promise.all(keys.map(getDay));
+  if (!cal) return;
+  const lead = parseKey(cal.month + '-01').getDay(), todayK = keyOf(new Date());
+  let cells = WD.map(x => `<div class="ch">${x[0]}</div>`).join('');
+  for (let i = 0; i < lead; i++) cells += '<div></div>';
+  let total = 0, active = 0;
+  keys.forEach(k => {
+    const n = countOf(k); total += n; if (n) active++;
+    const lvl = n === 0 ? 0 : n < 3 ? 1 : n < 6 ? 2 : 3;
+    cells += `<button class="cd l${lvl} ${k === cur ? 'sel' : ''} ${k === todayK ? 'tod' : ''}" data-act="calday" data-id="${k}">${parseKey(k).getDate()}<span>${n || ''}</span></button>`;
+  });
+  const title = parseKey(cal.month + '-01').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  document.getElementById('modal').innerHTML = closer(`
+    <div class="sum-head"><button class="ib" data-act="calprev">‹</button><h3 style="margin:0">${esc(title)}</h3><button class="ib" data-act="calnext">›</button></div>
+    <div class="status" style="text-align:center;margin-top:4px">${total} things done on ${active} day${active === 1 ? '' : 's'}. Tap a day to open or edit it.</div>
+    <div class="cal">${cells}</div>
+    <div style="display:flex;gap:8px"><button class="btn primary" data-act="calsum" style="flex:1">📋 List this month</button><button class="btn" data-act="closepanel">Close</button></div>`);
+}
+
+/* ---------- summary ---------- */
+async function buildSummary() {
+  const keys = rangeKeys();
+  await Promise.all(keys.map(getDay));
+  const find = id => cfg.areas.find(a => a.id === id);
+  const known = new Set(); cfg.areas.forEach(a => a.items.forEach(i => { known.add(i.id); kidsOf(i).forEach(k => known.add(k.id)); }));
+  return keys.map(k => {
+    const d = dayOf(k), groups = [], gmap = {};
+    const g = id => {
+      const a = find(id), gid = a ? id : 'other';
+      if (!gmap[gid]) { gmap[gid] = { name: a ? a.name : 'Other', emoji: a ? a.emoji : '•', lines: [], note: d.notes[gid] || '' }; groups.push(gmap[gid]); }
+      return gmap[gid];
+    };
+    cfg.areas.forEach(a => {
+      const lines = [];
+      a.items.forEach(i => {
+        const kids = kidsOf(i), dk = kids.filter(x => d.done[x.id]);
+        if (dk.length) lines.push({ t: d.done[dk[0].id].pt || i.text, kids: dk.map(x => d.done[x.id].t) });
+        else if (d.done[i.id]) lines.push({ t: d.done[i.id].t, kids: [] });
+      });
+      d.extras.filter(e => e.a === a.id).forEach(e => lines.push({ t: e.t, kids: (e.kids || []).map(x => x.t) }));
+      if (lines.length || d.notes[a.id]) g(a.id).lines.push(...lines);
+    });
+    Object.entries(d.done).forEach(([id, v]) => {
+      if (known.has(id)) return;
+      const gr = g(v.a);
+      let ln = v.p && gr.lines.find(l => l.t === v.pt);
+      if (!ln) { ln = { t: v.p ? v.pt : v.t, kids: [] }; gr.lines.push(ln); }
+      if (v.p) ln.kids.push(v.t);
+    });
+    d.extras.filter(e => !find(e.a)).forEach(e => g('other').lines.push({ t: e.t, kids: (e.kids || []).map(x => x.t) }));
+    return { key: k, groups, day: d.notes.day || '', total: groups.reduce((s, x) => s + x.lines.length, 0) };
+  });
+}
+function summaryText(data) {
+  const out = [];
+  data.forEach(day => {
+    if (!day.total && !day.day && !day.groups.length) return;
+    out.push(fmtLong(day.key));
+    day.groups.forEach(gr => {
+      out.push(`${gr.emoji} ${gr.name}`);
+      gr.lines.forEach(l => { out.push(`  ✓ ${l.t}`); l.kids.forEach(x => out.push(`      ↳ ${x}`)); });
+      if (gr.note) out.push(`  📝 ${gr.note}`);
+    });
+    if (day.day) out.push(`📝 ${day.day}`);
+    out.push('');
+  });
+  const total = data.reduce((s, d) => s + d.total, 0);
+  if (!out.length) return 'Nothing logged for this period yet.';
+  if (data.length > 1) out.push(`Total: ${total} things done`);
+  return out.join('\n').trim();
+}
+async function renderSummary() {
+  const data = await buildSummary();
+  if (!sum) return;
+  sum.text = summaryText(data);
+  let body = '';
+  data.forEach(day => {
+    if (!day.groups.length && !day.day) return;
+    body += `<div class="sum-day sum-head"><span>${esc(fmtLong(day.key))} · ${day.total} done</span><button class="btn small" data-act="editday" data-id="${day.key}">✏️ Edit day</button></div>`;
+    day.groups.forEach(gr => {
+      body += `<div class="sum-area">${esc(gr.emoji)} ${esc(gr.name)}</div>`;
+      gr.lines.forEach(l => { body += `<div class="sum-line">✓ ${esc(l.t)}</div>`; l.kids.forEach(x => { body += `<div class="sum-kid">↳ ${esc(x)}</div>`; }); });
+      if (gr.note) body += `<div class="sum-note">${esc(gr.note)}</div>`;
+    });
+    if (day.day) body += `<div class="sum-note" style="margin-top:6px">📝 ${esc(day.day)}</div>`;
+  });
+  if (!body) body = '<div class="empty">Nothing logged for this period yet.</div>';
+  document.getElementById('modal').innerHTML = closer(`
+    <div class="sum-head" style="flex-wrap:wrap"><h3>What I did</h3>
+      <div class="seg">${[['day', 'Day'], ['week', '7 days'], ['month', 'Month'], ['custom', 'Custom']].map(([r, l]) => `<button data-act="range" data-id="${r}" class="${sum.range === r ? 'on' : ''}">${l}</button>`).join('')}</div>
+    </div>${sum.range === 'custom' ? `<div class="row"><input type="date" data-sumdate="from" value="${esc(sum.from)}"><input type="date" data-sumdate="to" value="${esc(sum.to)}"></div>` : ''}${body}
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn primary" data-act="copy" style="flex:1">Copy list</button><button class="btn" data-act="closepanel">Close</button></div>`);
+}
+
+/* ---------- stats ---------- */
+function spark(pts, n, bad) {
+  if (!pts.length) return '<div class="hint">No check-ins in this period yet.</div>';
+  const x = i => n > 1 ? 5 + i / (n - 1) * 290 : 150, y = v => 62 - (v - 1) / 9 * 56;
+  const color = bad ? 'var(--danger)' : 'var(--accent)';
+  let path = '';
+  pts.forEach((p, idx) => { const prev = pts[idx - 1]; path += (prev && p.i - prev.i <= 3 ? 'L' : 'M') + x(p.i).toFixed(1) + ' ' + y(p.v).toFixed(1) + ' '; });
+  return `<svg class="spark" viewBox="0 0 300 66" preserveAspectRatio="none"><path d="${path}" fill="none" style="stroke:${color}" stroke-width="2" vector-effect="non-scaling-stroke" opacity=".8"/>${pts.map(p => `<circle cx="${x(p.i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.6" style="fill:${color}"/>`).join('')}</svg>`;
+}
+async function renderStats() {
+  document.getElementById('modal').innerHTML = closer('<div class="empty">Crunching your days…</div>');
+  const n = st.range, keys = lastKeys(n);
+  await Promise.all(keys.map(getDay));
+  if (!st) return;
+  let total = 0, active = 0, best = { k: null, n: 0 };
+  const byArea = {}, byThing = {}, wd = [0, 0, 0, 0, 0, 0, 0], pts = {}, sums = {};
+  METRICS.forEach(m => { pts[m.k] = []; sums[m.k] = []; });
+  keys.forEach((k, i) => {
+    const d = days[k], ms = dayMains(d), c = ms.length;
+    total += c; if (c) active++; if (c > best.n) best = { k, n: c };
+    wd[parseKey(k).getDay()] += c;
+    ms.forEach(m => { byArea[m.a] = (byArea[m.a] || 0) + 1; const key = m.t.toLowerCase().trim(); (byThing[key] = byThing[key] || { t: m.t, n: 0 }).n++; });
+    METRICS.forEach(m => { const v = d.scores[m.k]; if (v) { pts[m.k].push({ i, v }); sums[m.k].push(v); } });
+  });
+  let streak = 0;
+  for (let i = keys.length - 1; i >= 0; i--) { if (countOf(keys[i]) > 0) streak++; else if (i === keys.length - 1) continue; else break; }
+  const areaName = id => { const a = cfg.areas.find(x => x.id === id); return a ? `${a.emoji} ${a.name}` : '• Other'; };
+  const areaRows = Object.entries(byArea).sort((a, b) => b[1] - a[1]);
+  const maxA = areaRows.length ? areaRows[0][1] : 1;
+  const things = Object.values(byThing).sort((a, b) => b.n - a.n).slice(0, 8), maxT = things.length ? things[0].n : 1;
+  const maxW = Math.max(1, ...wd);
+  // insights: how scores differ on days you did an area vs not
+  const ins = [];
+  METRICS.forEach(m => {
+    cfg.areas.forEach(a => {
+      const w = [], wo = [];
+      keys.forEach(k => { const v = days[k].scores[m.k]; if (!v) return; (dayMains(days[k]).some(x => x.a === a.id) ? w : wo).push(v); });
+      if (w.length >= 3 && wo.length >= 3) {
+        const avg = arr => arr.reduce((s, x) => s + x, 0) / arr.length, diff = avg(w) - avg(wo);
+        if (Math.abs(diff) >= 1) ins.push({ diff: Math.abs(diff), text: `${m.name} averaged ${avg(w).toFixed(1)} on days you did ${a.name} vs ${avg(wo).toFixed(1)} on other days.` });
+      }
+    });
+  });
+  ins.sort((a, b) => b.diff - a.diff);
+  const bestWd = wd.indexOf(maxW);
+  let body = `<div class="tiles">
+    <div class="tile"><b>${total}</b><span>things done</span></div>
+    <div class="tile"><b>${active}/${n}</b><span>active days</span></div>
+    <div class="tile"><b>${streak}🔥</b><span>day streak</span></div>
+    <div class="tile"><b>${best.n}</b><span>best day${best.k ? ' · ' + esc(parseKey(best.k).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) : ''}</span></div></div>`;
+  if (total) body += `<div class="insight">You were most active on <b>${['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][bestWd]}</b>${areaRows.length ? ` and spent the most effort on <b>${esc(areaName(areaRows[0][0]))}</b>` : ''}.</div>`;
+  ins.slice(0, 3).forEach(x => { body += `<div class="insight">💡 ${esc(x.text)} <span class="hint">(a pattern, not proof of cause)</span></div>`; });
+  body += '<h4>By area</h4>' + (areaRows.length ? areaRows.map(([id, c]) => `<div class="hb"><span class="l">${esc(areaName(id))}</span><div class="bar"><i style="width:${Math.round(c / maxA * 100)}%"></i></div><b>${c}</b></div>`).join('') : '<div class="hint">Nothing yet.</div>');
+  body += '<h4>Most repeated</h4>' + (things.length ? things.map(t => `<div class="hb"><span class="l">${esc(t.t)}</span><div class="bar"><i style="width:${Math.round(t.n / maxT * 100)}%"></i></div><b>${t.n}</b></div>`).join('') : '<div class="hint">Nothing yet.</div>');
+  body += '<h4>Days of the week</h4><div class="wdbars">' + wd.map((c, i) => `<div><i style="height:${Math.round(c / maxW * 56) + 2}px"></i>${WD[i][0]}</div>`).join('') + '</div>';
+  body += '<h4>How I felt</h4>';
+  METRICS.forEach(m => {
+    const arr = sums[m.k], avg = arr.length ? (arr.reduce((s, x) => s + x, 0) / arr.length).toFixed(1) : '–';
+    body += `<div class="sparkrow"><div class="sh"><span>${m.emo[Math.max(0, Math.round(avg) - 1) || 0]} ${m.name}</span><b>${avg === '–' ? '–' : 'avg ' + avg}</b></div>${spark(pts[m.k], n, m.bad)}</div>`;
+  });
+  document.getElementById('modal').innerHTML = closer(`
+    <div class="sum-head" style="flex-wrap:wrap"><h3>📊 My stats</h3>
+      <div class="seg">${[[7, '7 days'], [30, '30 days'], [90, '90 days']].map(([r, l]) => `<button data-act="srange" data-id="${r}" class="${st.range === r ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    ${body}<div style="margin-top:16px"><button class="btn" data-act="closepanel" style="width:100%">Close</button></div>`);
+}
+
+/* ---------- tidy ---------- */
+const STOP = new Set('a an the my i to of and for with on in at some did do had have was went got get'.split(' '));
+const toks = s => s.toLowerCase().replace(/[^a-z0-9؀-ۿ\s]/g, ' ').split(/\s+/).filter(w => w && !STOP.has(w)).map(w => w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w);
+const normKey = s => toks(s).sort().join(' ');
+function similar(a, b) {
+  const A = new Set(a), B = new Set(b); if (!A.size || !B.size) return false;
+  let inter = 0; A.forEach(x => { if (B.has(x)) inter++; });
+  const uni = A.size + B.size - inter;
+  return inter / uni >= 0.6 || inter === Math.min(A.size, B.size);
+}
+async function renderTidy() {
+  document.getElementById('modal').innerHTML = closer('<div class="empty">Looking through your last 90 days…</div>');
+  const keys = lastKeys(90);
+  await Promise.all(keys.map(getDay));
+  if (!td) return;
+  // 1. duplicates / near-duplicates across all areas
+  const all = [];
+  cfg.areas.forEach(a => a.items.forEach(i => all.push({ a, i, t: toks(i.text) })));
+  const parent = all.map((_, i) => i);
+  const find = x => parent[x] === x ? x : (parent[x] = find(parent[x]));
+  for (let x = 0; x < all.length; x++) for (let y = x + 1; y < all.length; y++) if (similar(all[x].t, all[y].t)) parent[find(x)] = find(y);
+  const groups = {}; all.forEach((m, i) => { (groups[find(i)] = groups[find(i)] || []).push(m); });
+  const dups = Object.values(groups).filter(g => g.length > 1 && !ui.ignored[g.map(m => m.i.id).sort().join('|')]);
+  // 2. things typed as extras again and again
+  const existing = new Set(all.map(m => normKey(m.i.text)));
+  const ex = {};
+  keys.forEach(k => days[k].extras.forEach(e => {
+    const key = normKey(e.t); if (!key || existing.has(key)) return;
+    const o = ex[key] = ex[key] || { t: e.t, n: 0, areas: {} }; o.n++; o.areas[e.a] = (o.areas[e.a] || 0) + 1;
+  }));
+  const freq = Object.entries(ex).filter(([, o]) => o.n >= 3).sort((a, b) => b[1].n - a[1].n).slice(0, 8);
+  // 3. items not ticked in 30 days
+  const l30 = keys.slice(-30), activeDays = l30.filter(k => countOf(k) > 0).length;
+  const used = new Set(); l30.forEach(k => Object.keys(days[k].done).forEach(id => { used.add(id); const v = days[k].done[id]; if (v.p) used.add(v.p); }));
+  const unused = activeDays >= 10 ? all.filter(m => !used.has(m.i.id) && !kidsOf(m.i).some(k => used.has(k.id))) : [];
+
+  let body = '<h3>🧹 Tidy up</h3><div class="hint">Checked on your device against your item names and last 90 days. Nothing changes unless you tap a button.</div>';
+  body += '<h4>Possible duplicates</h4>';
+  if (!dups.length) body += '<div class="hint">✓ No similar items found.</div>';
+  dups.forEach(g => {
+    const gid = g.map(m => m.i.id).sort().join('|');
+    body += `<div class="card" style="box-shadow:none;margin:6px 0;padding:8px 10px">`;
+    g.forEach(m => { body += `<div class="tidyrow"><span class="tx">${esc(m.a.emoji)} ${esc(m.i.text)}</span><button class="btn small" data-act="tidykeep" data-a="${esc(m.a.id)}" data-id="${esc(m.i.id)}" data-g="${esc(gid)}">Keep this one</button></div>`; });
+    body += `<div style="text-align:right;margin-top:4px"><button class="btn small" data-act="tidyignore" data-g="${esc(gid)}">Not duplicates</button></div></div>`;
+  });
+  body += '<h4>You keep typing these</h4>';
+  if (!freq.length) body += '<div class="hint">Nothing repeated 3+ times as “something else”.</div>';
+  freq.forEach(([key, o]) => {
+    const topA = Object.entries(o.areas).sort((a, b) => b[1] - a[1])[0][0], area = cfg.areas.find(a => a.id === topA);
+    if (!area) return;
+    body += `<div class="tidyrow"><span class="tx">${esc(o.t)} <span class="hint">· ${o.n}×</span></span><button class="btn small" data-act="promote" data-a="${esc(topA)}" data-key="${esc(key)}">＋ Add to ${esc(area.emoji)} ${esc(area.name)}</button></div>`;
+  });
+  body += '<h4>Not ticked in 30 days</h4>';
+  if (activeDays < 10) body += '<div class="hint">I’ll suggest these once you’ve logged about 10 days in a month.</div>';
+  else if (!unused.length) body += '<div class="hint">✓ Everything is getting used.</div>';
+  unused.forEach(m => { body += `<div class="tidyrow"><span class="tx">${esc(m.a.emoji)} ${esc(m.i.text)}</span><button class="btn small danger" data-act="tidyremove" data-a="${esc(m.a.id)}" data-id="${esc(m.i.id)}">Remove</button></div>`; });
+  td.freq = Object.fromEntries(freq.map(([k, o]) => [k, o.t]));
+  document.getElementById('modal').innerHTML = closer(body + '<div style="margin-top:16px"><button class="btn" data-act="closepanel" style="width:100%">Close</button></div>');
+}
+
+function toast(t) {
+  const el = document.getElementById('toast'); el.innerHTML = `<div class="toast">${esc(t)}</div>`;
+  setTimeout(() => { el.innerHTML = ''; }, 1800);
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast('Copied ✓'); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Copied ✓'); } catch (e2) { toast('Select the text and copy it'); }
+    ta.remove();
+  }
+}
+
+/* ---------- events ---------- */
+async function go(k) { cur = k; await getDay(k); render(); [-6, -5, -4, -3, -2, -1].forEach(n => getDay(addDays(k, n)).then(renderWeek)); }
+const closeAll = () => { sum = cal = st = td = bk = ac = null; };
+document.addEventListener('click', async ev => {
+  if (ev.target.closest('[data-stop]') && !ev.target.closest('[data-act]')) return;
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  if (el.classList.contains('overlay') && ev.target !== el) return;
+  const act = el.dataset.act, id = el.dataset.id, aid = el.dataset.a;
+  const area = aid && cfg.areas.find(a => a.id === aid);
+  switch (act) {
+    case 'prev': return go(addDays(cur, -1));
+    case 'next': return go(addDays(cur, 1));
+    case 'today': return go(keyOf(new Date()));
+    case 'goto': return go(id);
+    case 'view': view = id; confirmDel = null; return render();
+    case 'toggle': return toggleItem(aid, id);
+    case 'togglekid': return toggleKid(aid, el.dataset.i, id);
+    case 'kidopen': openKids[id] = !openKids[id]; return render();
+    case 'fold': if (view === 'all') { ui.collapsed[aid] = !ui.collapsed[aid]; saveUi(); render(); } return;
+    case 'foldall': cfg.areas.forEach(a => { ui.collapsed[a.id] = true; }); saveUi(); return render();
+    case 'unfoldall': ui.collapsed = {}; saveUi(); return render();
+    case 'hidedone': ui.hideDone = !ui.hideDone; saveUi(); return render();
+    case 'checkin': ui.checkinOpen = !ui.checkinOpen; saveUi(); return render();
+    case 'score': { const d = ensureDay(cur), v = Number(id), k = el.dataset.k; if (d.scores[k] === v) delete d.scores[k]; else d.scores[k] = v; saveDay(cur); return render(); }
+    case 'addextra': { const inp = document.querySelector(`[data-add-extra="${aid}"]`); return addExtra(aid, inp.value); }
+    case 'delextra': { const d = ensureDay(cur); d.extras = d.extras.filter(e => e.id !== id); saveDay(cur); return render(); }
+    case 'xkidtoggle': openXKid[id] = !openXKid[id]; return render();
+    case 'addxkid': {
+      const inp = document.querySelector(`[data-add-xkid="${id}"]`), t = inp.value.trim(); if (!t) return;
+      const e = ensureDay(cur).extras.find(x => x.id === id); if (!e) return;
+      (e.kids = e.kids || []).push({ id: uid(), t }); saveDay(cur); return render();
+    }
+    case 'delxkid': { const e = ensureDay(cur).extras.find(x => x.id === id); if (e) { e.kids = (e.kids || []).filter(k => k.id !== el.dataset.k); saveDay(cur); } return render(); }
+    case 'edit': editMode = !editMode; confirmDel = null; return render();
+    case 'addarea': { cfg.areas.push({ id: uid(), name: 'New area', emoji: '⭐', items: [] }); saveCfg(); return render(); }
+    case 'additem': { const inp = document.querySelector(`[data-add-item="${aid}"]`); const t = inp.value.trim(); if (!t || !area) return; area.items.push({ id: uid(), text: t, kids: [] }); saveCfg(); return render(); }
+    case 'delitem': area.items = area.items.filter(i => i.id !== id); saveCfg(); return render();
+    case 'editkids': openEditKids[id] = !openEditKids[id]; return render();
+    case 'addkid': {
+      const inp = document.querySelector(`[data-add-kid="${id}"]`), t = inp.value.trim(); if (!t || !area) return;
+      const it = area.items.find(i => i.id === id); if (!it) return;
+      (it.kids = it.kids || []).push({ id: uid(), text: t }); saveCfg(); return render();
+    }
+    case 'delkid': { const it = area.items.find(i => i.id === el.dataset.i); if (it) { it.kids = kidsOf(it).filter(k => k.id !== id); saveCfg(); } return render(); }
+    case 'delarea':
+      if (confirmDel !== aid) { confirmDel = aid; return render(); }
+      cfg.areas = cfg.areas.filter(a => a.id !== aid); confirmDel = null; if (view === aid) view = 'all'; saveCfg(); return render();
+    case 'up': case 'down': {
+      const i = cfg.areas.findIndex(a => a.id === aid), j = act === 'up' ? i - 1 : i + 1;
+      if (j < 0 || j >= cfg.areas.length) return;
+      [cfg.areas[i], cfg.areas[j]] = [cfg.areas[j], cfg.areas[i]]; saveCfg(); return render();
+    }
+    case 'summary': closeAll(); sum = { range: 'day', from: addDays(cur, -6), to: cur }; return render();
+    case 'opencal': closeAll(); cal = { month: cur.slice(0, 7) }; return render();
+    case 'openstats': closeAll(); st = { range: 30 }; return render();
+    case 'opentidy': closeAll(); td = {}; return render();
+    case 'closepanel': closeAll(); return render();
+    case 'calprev': cal.month = addMonth(cal.month, -1); return renderCal();
+    case 'calnext': cal.month = addMonth(cal.month, 1); return renderCal();
+    case 'calday': closeAll(); return go(id);
+    case 'calsum': { const m = cal.month; closeAll(); sum = { range: 'month', month: m, from: m + '-01', to: m + '-01' }; return render(); }
+    case 'editday': closeAll(); return go(id);
+    case 'range': sum.range = id; if (id === 'month') sum.month = cur.slice(0, 7); return renderSummary();
+    case 'srange': st.range = Number(id); return renderStats();
+    case 'copy': return copyText(sum.text || '');
+    case 'openbk': closeAll(); bk = {}; return render();
+    case 'bkdownload': { const b = gatherAll(); downloadFile('my-day-backup-' + keyOf(new Date()) + '.json', JSON.stringify(b, null, 2)); bk.json = null; bk.msg = 'Backup downloaded (' + b.config.areas.length + ' areas, ' + Object.keys(b.days).length + ' days). If nothing downloaded, use “Copy as text”.'; return renderBackup(); }
+    case 'bkcopy': { const b = gatherAll(), json = JSON.stringify(b, null, 2); bk.json = json; bk.msg = 'Backup text (' + b.config.areas.length + ' areas, ' + Object.keys(b.days).length + ' days). Copy it into a note or file.'; await copyText(json); return renderBackup(); }
+    case 'bkload': { const r = parseBackup(document.querySelector('[data-bkpaste]').value.trim()); if (r.err) { bk.err = r.err; bk.pending = null; } else { bk.err = null; bk.pending = r; } return renderBackup(); }
+    case 'bkcancel': bk.pending = null; return renderBackup();
+    case 'bkconfirm': {
+      const p = bk.pending; if (!p) return;
+      cfg = p.config; saveCfg();
+      Object.entries(p.days).forEach(([k, v]) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== 'object') return;
+        days[k] = { done: v.done || {}, extras: v.extras || [], notes: v.notes || {}, scores: v.scores || {} }; saveDay(k);
+      });
+      view = 'all'; closeAll(); toast('Restored ✓'); return render();
+    }
+    case 'openac': closeAll(); ac = {}; return render();
+    case 'syncnow': setStatus('Syncing…'); await sync(); return renderAccount();
+    case 'signout': signOut(); return renderAccount();
+    case 'acin': case 'acup': {
+      const email = document.querySelector('[data-acemail]').value.trim(), pw = document.querySelector('[data-acpw]').value;
+      if (!email || pw.length < 6) { ac.msg = 'Enter your email and a password of 6+ characters.'; return renderAccount(); }
+      ac.msg = 'Working…'; renderAccount();
+      try {
+        const res = await accountAction(act === 'acup' ? 'up' : 'in', email, pw);
+        if (res === 'confirm') { ac.msg = 'Almost there: check your email and tap the confirmation link, then come back and tap Sign in.'; return renderAccount(); }
+        await sync(); ready = true; if (!cfg.areas.length) { const sv = lsGet('config'); cfg = sv && sv.areas ? sv : { areas: DEFAULT_AREAS() }; saveCfg(); }
+        closeAll(); render(); toast('Signed in ✓');
+      } catch (e) { ac.msg = e.message || 'Something went wrong.'; renderAccount(); }
+      return;
+    }
+    case 'tidykeep': {
+      const gid = el.dataset.g.split('|');
+      cfg.areas.forEach(a => { a.items = a.items.filter(i => i.id === id || !gid.includes(i.id)); });
+      saveCfg(); render(); return renderTidy();
+    }
+    case 'tidyignore': ui.ignored[el.dataset.g] = true; saveUi(); return renderTidy();
+    case 'tidyremove': area.items = area.items.filter(i => i.id !== id); saveCfg(); render(); return renderTidy();
+    case 'promote': { const t = td.freq && td.freq[el.dataset.key]; if (t && area) { area.items.push({ id: uid(), text: t, kids: [] }); saveCfg(); render(); } return renderTidy(); }
+  }
+});
+document.addEventListener('change', ev => {
+  const el = ev.target;
+  if (el.dataset && el.dataset.bkfile !== undefined && bk) {
+    const f = el.files && el.files[0]; if (!f) return;
+    f.text().then(t => { const r = parseBackup(t); if (r.err) { bk.err = r.err; bk.pending = null; } else { bk.err = null; bk.pending = r; } renderBackup(); });
+    return;
+  }
+  if (el.dataset && el.dataset.sumdate && sum) { if (el.value) { sum[el.dataset.sumdate] = el.value; renderSummary(); } return; }
+  const kind = el.dataset && el.dataset.edit; if (!kind) return;
+  const area = cfg.areas.find(a => a.id === el.dataset.a); if (!area) return;
+  if (kind === 'aname') area.name = el.value.trim() || area.name;
+  if (kind === 'aemoji') area.emoji = el.value.trim() || area.emoji;
+  if (kind === 'item') { const it = area.items.find(i => i.id === el.dataset.id); if (it) it.text = el.value.trim() || it.text; }
+  if (kind === 'kid') { const it = area.items.find(i => i.id === el.dataset.i); const k = it && kidsOf(it).find(x => x.id === el.dataset.id); if (k) k.text = el.value.trim() || k.text; }
+  saveCfg(); renderTabs();
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter') return;
+  const t = ev.target, q = s => document.querySelector(s);
+  if (t.dataset.addExtra) q(`[data-act="addextra"][data-a="${t.dataset.addExtra}"]`).click();
+  if (t.dataset.addItem) q(`[data-act="additem"][data-a="${t.dataset.addItem}"]`).click();
+  if (t.dataset.addKid) q(`[data-act="addkid"][data-id="${t.dataset.addKid}"]`).click();
+  if (t.dataset.addXkid) q(`[data-act="addxkid"][data-id="${t.dataset.addXkid}"]`).click();
+});
+document.addEventListener('input', ev => {
+  const t = ev.target; if (!t.dataset || t.dataset.note === undefined) return;
+  const d = ensureDay(cur); d.notes[t.dataset.note] = t.value; saveDay(cur);
+});
+
+/* ---------- init ---------- */
+document.addEventListener('focusout', () => { if (pendingRender) { pendingRender = false; setTimeout(() => { if (!/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) render(); }, 80); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+window.addEventListener('online', () => sync());
+setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 60000);
+(async function init() {
+  render();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (SB && session) { try { await withTimeout(sync(), 8000); } catch (e) {} }
+  const saved = lsGet('config');
+  if (saved && Array.isArray(saved.areas)) cfg = saved;
+  else if (!cfg.areas.length) { cfg = { areas: DEFAULT_AREAS() }; saveCfg(); }
+  ready = true;
+  await go(cur);
+})();
+</script>
+</body>
+</html>
