@@ -71,6 +71,50 @@ h1{font-size:20px;margin:0;letter-spacing:-.01em}
 .quote .qref{text-align:center;font-size:13px;color:var(--mute);direction:rtl}
 .quote .qb{display:flex;gap:6px;justify-content:center;margin-top:8px}
 .pill{margin-left:auto;font-size:12px;font-weight:700;color:var(--mute)}
+.hero2{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;margin-bottom:12px;box-shadow:var(--shadow);cursor:pointer}
+.hero2 .he{font-size:22px}
+.hero2 .hn{font-size:28px;font-weight:800;line-height:1}
+.hero2 .hl{font-size:13px;font-weight:700;color:var(--mute)}
+.hero2 .hr2{margin-left:auto;font-size:13px;color:var(--mute);font-weight:600;text-align:right}
+.items{display:block}
+.it{border-top:1px solid var(--line)}
+.it:first-child{border-top:0}
+.itemrow{border-top:0!important}
+.ipv{margin:-2px 6px 8px 42px;font-size:14px;color:var(--mute);font-style:italic;white-space:pre-wrap;cursor:pointer;border-left:3px solid var(--soft);padding-left:8px}
+.inote{margin:2px 0 8px;width:calc(100% - 6px)}
+.chip.nb{opacity:.7}
+.chip.nb.on{opacity:1;background:var(--soft)}
+.lay-journal .card{background:transparent;border:0;box-shadow:none;border-radius:0;padding:10px 2px 14px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.lay-journal .card h2{font-family:Georgia,'Times New Roman',serif;font-size:21px;margin-bottom:4px}
+.lay-journal .it{border-top:0}
+.lay-journal .item{padding:7px 2px}
+.lay-journal .tx{font-family:Georgia,'Times New Roman',serif;font-size:17px}
+.lay-journal .ipv{font-family:Georgia,serif;font-size:15px}
+.lay-bubbles .items{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.lay-bubbles .it{border:1px solid var(--line);border-radius:22px;background:var(--bg);padding:2px 8px 2px 4px;max-width:100%}
+.lay-bubbles .it.open{flex-basis:100%;border-radius:16px}
+.lay-bubbles .item{padding:7px 6px;width:auto}
+.lay-bubbles .itemrow .item{flex:0 1 auto}
+.lay-bubbles .box{width:20px;height:20px;border-radius:99px;font-size:12px}
+.lay-bubbles .item.done{opacity:.85}
+.lay-bubbles .ipv{margin-left:12px}
+.lay-grid .items{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lay-grid .it{border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:4px 6px}
+.lay-grid .it.open{grid-column:1/-1}
+.lay-grid .itemrow{flex-wrap:wrap}
+.lay-grid .ipv{margin-left:6px}
+.cheer{position:fixed;right:10px;top:34%;width:min(310px,80vw);z-index:60;background:var(--card);border:3px solid var(--accent);border-radius:26px;padding:14px 16px;box-shadow:0 14px 44px rgba(0,0,0,.3);text-align:center;pointer-events:none;animation:cin .55s cubic-bezier(.2,1.4,.4,1) both,cout .45s ease-in 3.4s forwards}
+.cheer .hug{font-size:70px;line-height:1;animation:wob 1.1s ease-in-out 3}
+.cheer .cm{font-size:19px;font-weight:800;margin-top:6px;line-height:1.3}
+.cheer .cs{font-size:13px;color:var(--mute);margin-top:4px}
+.cheer.big{border-color:#e0a800;box-shadow:0 0 0 6px rgba(255,200,0,.28),0 14px 44px rgba(0,0,0,.3)}
+.cheer.big .hug{font-size:84px}
+.conf{position:fixed;top:-30px;z-index:59;pointer-events:none;font-size:24px;animation:fall var(--d) linear var(--w) forwards}
+@keyframes cin{from{transform:translateX(130%) rotate(6deg)}to{transform:none}}
+@keyframes cout{to{transform:translateX(130%);opacity:0}}
+@keyframes wob{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.15)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(var(--r))}}
+@media (prefers-reduced-motion:reduce){.conf{display:none}.cheer,.cheer .hug{animation:none}}
 .progress{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
 .progress .t{display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px;gap:8px}
 .bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
@@ -283,6 +327,7 @@ function comfortLabel(r) {
   if (r <= 12) return ['😌 Comfortable', 'var(--accent)'];
   return ['😬 Harsh (very high contrast)', 'var(--mute)'];
 }
+const LAYOUTS = [['cards', '🗂 Cards', 'Boxes per area'], ['journal', '📓 Journal', 'Open, like a page'], ['bubbles', '🫧 Bubbles', 'Tap-able pills'], ['grid', '🔲 Grid', 'Two columns']];
 function renderTheme() {
   const dark = isDark(), p = palette || applyTheme(theme), ratio = contrast(p.ink, p.bg), [lbl, col] = comfortLabel(ratio);
   const tile = (k, t) => { const c = t.fixed || (dark ? t.dark : t.light); return `<button class="sw ${theme.preset === k ? 'on' : ''}" data-act="preset" data-id="${k}"><i style="background:linear-gradient(135deg,${c.bg} 50%,${c.accent} 50%)"></i>${t.name}${t.note ? `<br><span class="hint">${t.note}</span>` : ''}</button>`; };
@@ -296,6 +341,7 @@ function renderTheme() {
   const pick = (key, label, val) => `<label style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mute)"><input type="color" data-ccol="${key}" value="${esc(val)}">${label}</label>`;
   body += `<div style="display:flex;gap:14px;flex-wrap:wrap">${pick('bg', 'Background', p.bg)}${pick('card', 'Cards', p.card)}${pick('ink', 'Text', p.ink)}<label style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mute)"><input type="color" data-accent value="${esc(p.accent)}">Accent</label></div>`;
   body += `<div class="insight" style="margin-top:10px"><b style="color:${col}">${lbl}</b> · text contrast ${ratio.toFixed(1)}:1 <span class="hint">(7–12 is easiest to read for long stretches)</span><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-act="comfort">✨ Make text comfortable</button>${(Object.keys(theme.custom).length || theme.accent) ? '<button class="btn small" data-act="resetcolors">Reset my colors</button>' : ''}</div></div>`;
+  body += '<h4>Layout</h4><div class="swatches">' + LAYOUTS.map(([k, n, d]) => `<button class="sw ${(ui.layout || 'cards') === k ? 'on' : ''}" data-act="layout" data-id="${k}">${n}<br><span class="hint">${d}</span></button>`).join('') + '</div>';
   body += `<h4>My day starts at</h4><select class="note" data-daystart style="min-height:0">${[0, 1, 2, 3, 4, 5, 6].map(h => `<option value="${h}" ${(cfg.dayStart || 0) === h ? 'selected' : ''}>${h === 0 ? 'Midnight (12 am)' : h + ' am'}</option>`).join('')}</select><div class="hint">Things you log before this hour count toward the previous day. Handy if you stay up late.</div>`;
   body += '<div class="hint" style="margin-top:12px">Your settings are saved with your account, so they follow you to your other devices.</div>';
   document.getElementById('modal').innerHTML = closer(body + '<div style="margin-top:16px"><button class="btn primary" data-act="closepanel" style="width:100%">Done</button></div>');
@@ -313,18 +359,45 @@ const scoreLine = day => METRICS.filter(m => day.scores && day.scores[m.k]).map(
 const QUOTES = [{"k": "q", "ar": "﴿ فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا إِنَّ مَعَ ٱلْعُسْرِ يُسْرًۭا ﴾", "ref": "سورة الشرح · 5–6"},
   {"k": "q", "ar": "﴿ ٱلَّذِينَ ءَامَنُوا۟ وَتَطْمَئِنُّ قُلُوبُهُم بِذِكْرِ ٱللَّهِ ۗ أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ ﴾", "ref": "سورة الرعد · 28"},
   {"k": "q", "ar": "﴿ وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ ۚ وَمَن يَتَوَكَّلْ عَلَى ٱللَّهِ فَهُوَ حَسْبُهُۥٓ ۚ إِنَّ ٱللَّهَ بَٰلِغُ أَمْرِهِۦ ۚ قَدْ جَعَلَ ٱللَّهُ لِكُلِّ شَىْءٍۢ قَدْرًۭا ﴾", "ref": "سورة الطلاق · 3"},
+  {"k": "q", "ar": "﴿ لِيُنفِقْ ذُو سَعَةٍۢ مِّن سَعَتِهِۦ ۖ وَمَن قُدِرَ عَلَيْهِ رِزْقُهُۥ فَلْيُنفِقْ مِمَّآ ءَاتَىٰهُ ٱللَّهُ ۚ لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا مَآ ءَاتَىٰهَا ۚ سَيَجْعَلُ ٱللَّهُ بَعْدَ عُسْرٍۢ يُسْرًۭا ﴾", "ref": "سورة الطلاق · 7"},
   {"k": "q", "ar": "﴿ فَٱذْكُرُونِىٓ أَذْكُرْكُمْ وَٱشْكُرُوا۟ لِى وَلَا تَكْفُرُونِ ﴾", "ref": "سورة البقرة · 152"},
   {"k": "q", "ar": "﴿ يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِ ۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ ﴾", "ref": "سورة البقرة · 153"},
+  {"k": "q", "ar": "﴿ وَإِذَا سَأَلَكَ عِبَادِى عَنِّى فَإِنِّى قَرِيبٌ ۖ أُجِيبُ دَعْوَةَ ٱلدَّاعِ إِذَا دَعَانِ ۖ فَلْيَسْتَجِيبُوا۟ لِى وَلْيُؤْمِنُوا۟ بِى لَعَلَّهُمْ يَرْشُدُونَ ﴾", "ref": "سورة البقرة · 186"},
+  {"k": "q", "ar": "﴿ وَلِكُلٍّۢ وِجْهَةٌ هُوَ مُوَلِّيهَا ۖ فَٱسْتَبِقُوا۟ ٱلْخَيْرَٰتِ ۚ أَيْنَ مَا تَكُونُوا۟ يَأْتِ بِكُمُ ٱللَّهُ جَمِيعًا ۚ إِنَّ ٱللَّهَ عَلَىٰ كُلِّ شَىْءٍۢ قَدِيرٌۭ ﴾", "ref": "سورة البقرة · 148"},
+  {"k": "q", "ar": "﴿ لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًۭا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ ۖ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ ۚ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ ﴾", "ref": "سورة البقرة · 286"},
   {"k": "q", "ar": "﴿ وَلَا تَهِنُوا۟ وَلَا تَحْزَنُوا۟ وَأَنتُمُ ٱلْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ ﴾", "ref": "سورة آل عمران · 139"},
-  {"k": "q", "ar": "﴿ قُلْ يَٰعِبَادِىَ ٱلَّذِينَ أَسْرَفُوا۟ عَلَىٰٓ أَنفُسِهِمْ لَا تَقْنَطُوا۟ مِن رَّحْمَةِ ٱللَّهِ ۚ إِنَّ ٱللَّهَ يَغْفِرُ ٱلذُّنُوبَ جَمِيعًا ۚ إِنَّهُۥ هُوَ ٱلْغَفُورُ ٱلرَّحِيمُ ﴾", "ref": "سورة الزمر · 53"},
+  {"k": "q", "ar": "﴿ وَسَارِعُوٓا۟ إِلَىٰ مَغْفِرَةٍۢ مِّن رَّبِّكُمْ وَجَنَّةٍ عَرْضُهَا ٱلسَّمَٰوَٰتُ وَٱلْأَرْضُ أُعِدَّتْ لِلْمُتَّقِينَ ﴾", "ref": "سورة آل عمران · 133"},
+  {"k": "q", "ar": "﴿ ٱلَّذِينَ قَالَ لَهُمُ ٱلنَّاسُ إِنَّ ٱلنَّاسَ قَدْ جَمَعُوا۟ لَكُمْ فَٱخْشَوْهُمْ فَزَادَهُمْ إِيمَٰنًۭا وَقَالُوا۟ حَسْبُنَا ٱللَّهُ وَنِعْمَ ٱلْوَكِيلُ ﴾", "ref": "سورة آل عمران · 173"},
+  {"k": "q", "ar": "﴿ يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱصْبِرُوا۟ وَصَابِرُوا۟ وَرَابِطُوا۟ وَٱتَّقُوا۟ ٱللَّهَ لَعَلَّكُمْ تُفْلِحُونَ ﴾", "ref": "سورة آل عمران · 200"},
+  {"k": "q", "ar": "﴿ يُرِيدُ ٱللَّهُ أَن يُخَفِّفَ عَنكُمْ ۚ وَخُلِقَ ٱلْإِنسَٰنُ ضَعِيفًۭا ﴾", "ref": "سورة النساء · 28"},
+  {"k": "q", "ar": "﴿ خُذِ ٱلْعَفْوَ وَأْمُرْ بِٱلْعُرْفِ وَأَعْرِضْ عَنِ ٱلْجَٰهِلِينَ ﴾", "ref": "سورة الأعراف · 199"},
+  {"k": "q", "ar": "﴿ قُل لَّن يُصِيبَنَآ إِلَّا مَا كَتَبَ ٱللَّهُ لَنَا هُوَ مَوْلَىٰنَا ۚ وَعَلَى ٱللَّهِ فَلْيَتَوَكَّلِ ٱلْمُؤْمِنُونَ ﴾", "ref": "سورة التوبة · 51"},
+  {"k": "q", "ar": "﴿ وَقُلِ ٱعْمَلُوا۟ فَسَيَرَى ٱللَّهُ عَمَلَكُمْ وَرَسُولُهُۥ وَٱلْمُؤْمِنُونَ ۖ وَسَتُرَدُّونَ إِلَىٰ عَٰلِمِ ٱلْغَيْبِ وَٱلشَّهَٰدَةِ فَيُنَبِّئُكُم بِمَا كُنتُمْ تَعْمَلُونَ ﴾", "ref": "سورة التوبة · 105"},
+  {"k": "q", "ar": "﴿ يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱتَّقُوا۟ ٱللَّهَ وَكُونُوا۟ مَعَ ٱلصَّٰدِقِينَ ﴾", "ref": "سورة التوبة · 119"},
+  {"k": "q", "ar": "﴿ وَٱصْبِرْ فَإِنَّ ٱللَّهَ لَا يُضِيعُ أَجْرَ ٱلْمُحْسِنِينَ ﴾", "ref": "سورة هود · 115"},
+  {"k": "q", "ar": "﴿ يَٰبَنِىَّ ٱذْهَبُوا۟ فَتَحَسَّسُوا۟ مِن يُوسُفَ وَأَخِيهِ وَلَا تَا۟يْـَٔسُوا۟ مِن رَّوْحِ ٱللَّهِ ۖ إِنَّهُۥ لَا يَا۟يْـَٔسُ مِن رَّوْحِ ٱللَّهِ إِلَّا ٱلْقَوْمُ ٱلْكَٰفِرُونَ ﴾", "ref": "سورة يوسف · 87"},
+  {"k": "q", "ar": "﴿ مَنْ عَمِلَ صَٰلِحًۭا مِّن ذَكَرٍ أَوْ أُنثَىٰ وَهُوَ مُؤْمِنٌۭ فَلَنُحْيِيَنَّهُۥ حَيَوٰةًۭ طَيِّبَةًۭ ۖ وَلَنَجْزِيَنَّهُمْ أَجْرَهُم بِأَحْسَنِ مَا كَانُوا۟ يَعْمَلُونَ ﴾", "ref": "سورة النحل · 97"},
+  {"k": "q", "ar": "﴿ إِنَّ ٱللَّهَ مَعَ ٱلَّذِينَ ٱتَّقَوا۟ وَّٱلَّذِينَ هُم مُّحْسِنُونَ ﴾", "ref": "سورة النحل · 128"},
   {"k": "q", "ar": "﴿ قَالَ رَبِّ ٱشْرَحْ لِى صَدْرِى وَيَسِّرْ لِىٓ أَمْرِى وَٱحْلُلْ عُقْدَةًۭ مِّن لِّسَانِى يَفْقَهُوا۟ قَوْلِى ﴾", "ref": "سورة طه · 25–28"},
-  {"k": "q", "ar": "﴿ مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ وَلَلْءَاخِرَةُ خَيْرٌۭ لَّكَ مِنَ ٱلْأُولَىٰ وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰٓ ﴾", "ref": "سورة الضحى · 3–5"},
-  {"k": "q", "ar": "﴿ فَمَن يَعْمَلْ مِثْقَالَ ذَرَّةٍ خَيْرًۭا يَرَهُۥ وَمَن يَعْمَلْ مِثْقَالَ ذَرَّةٍۢ شَرًّۭا يَرَهُۥ ﴾", "ref": "سورة الزلزلة · 7–8"},
+  {"k": "q", "ar": "﴿ قَالَ لَا تَخَافَآ ۖ إِنَّنِى مَعَكُمَآ أَسْمَعُ وَأَرَىٰ ﴾", "ref": "سورة طه · 46"},
+  {"k": "q", "ar": "﴿ وَٱلَّذِينَ يَقُولُونَ رَبَّنَا هَبْ لَنَا مِنْ أَزْوَٰجِنَا وَذُرِّيَّٰتِنَا قُرَّةَ أَعْيُنٍۢ وَٱجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا ﴾", "ref": "سورة الفرقان · 74"},
+  {"k": "q", "ar": "﴿ وَمَن جَٰهَدَ فَإِنَّمَا يُجَٰهِدُ لِنَفْسِهِۦٓ ۚ إِنَّ ٱللَّهَ لَغَنِىٌّ عَنِ ٱلْعَٰلَمِينَ ﴾", "ref": "سورة العنكبوت · 6"},
   {"k": "q", "ar": "﴿ وَٱلَّذِينَ جَٰهَدُوا۟ فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ۚ وَإِنَّ ٱللَّهَ لَمَعَ ٱلْمُحْسِنِينَ ﴾", "ref": "سورة العنكبوت · 69"},
+  {"k": "q", "ar": "﴿ قُلْ يَٰعِبَادِ ٱلَّذِينَ ءَامَنُوا۟ ٱتَّقُوا۟ رَبَّكُمْ ۚ لِلَّذِينَ أَحْسَنُوا۟ فِى هَٰذِهِ ٱلدُّنْيَا حَسَنَةٌۭ ۗ وَأَرْضُ ٱللَّهِ وَٰسِعَةٌ ۗ إِنَّمَا يُوَفَّى ٱلصَّٰبِرُونَ أَجْرَهُم بِغَيْرِ حِسَابٍۢ ﴾", "ref": "سورة الزمر · 10"},
+  {"k": "q", "ar": "﴿ قُلْ يَٰعِبَادِىَ ٱلَّذِينَ أَسْرَفُوا۟ عَلَىٰٓ أَنفُسِهِمْ لَا تَقْنَطُوا۟ مِن رَّحْمَةِ ٱللَّهِ ۚ إِنَّ ٱللَّهَ يَغْفِرُ ٱلذُّنُوبَ جَمِيعًا ۚ إِنَّهُۥ هُوَ ٱلْغَفُورُ ٱلرَّحِيمُ ﴾", "ref": "سورة الزمر · 53"},
+  {"k": "q", "ar": "﴿ وَقَالَ رَبُّكُمُ ٱدْعُونِىٓ أَسْتَجِبْ لَكُمْ ۚ إِنَّ ٱلَّذِينَ يَسْتَكْبِرُونَ عَنْ عِبَادَتِى سَيَدْخُلُونَ جَهَنَّمَ دَاخِرِينَ ﴾", "ref": "سورة غافر · 60"},
+  {"k": "q", "ar": "﴿ وَلَا تَسْتَوِى ٱلْحَسَنَةُ وَلَا ٱلسَّيِّئَةُ ۚ ٱدْفَعْ بِٱلَّتِى هِىَ أَحْسَنُ فَإِذَا ٱلَّذِى بَيْنَكَ وَبَيْنَهُۥ عَدَٰوَةٌۭ كَأَنَّهُۥ وَلِىٌّ حَمِيمٌۭ ﴾", "ref": "سورة فصلت · 34"},
+  {"k": "q", "ar": "﴿ وَأَن لَّيْسَ لِلْإِنسَٰنِ إِلَّا مَا سَعَىٰ وَأَنَّ سَعْيَهُۥ سَوْفَ يُرَىٰ ﴾", "ref": "سورة النجم · 39–40"},
+  {"k": "q", "ar": "﴿ يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱتَّقُوا۟ ٱللَّهَ وَلْتَنظُرْ نَفْسٌۭ مَّا قَدَّمَتْ لِغَدٍۢ ۖ وَٱتَّقُوا۟ ٱللَّهَ ۚ إِنَّ ٱللَّهَ خَبِيرٌۢ بِمَا تَعْمَلُونَ ﴾", "ref": "سورة الحشر · 18"},
+  {"k": "q", "ar": "﴿ ٱلَّذِى خَلَقَ ٱلْمَوْتَ وَٱلْحَيَوٰةَ لِيَبْلُوَكُمْ أَيُّكُمْ أَحْسَنُ عَمَلًۭا ۚ وَهُوَ ٱلْعَزِيزُ ٱلْغَفُورُ ﴾", "ref": "سورة الملك · 2"},
+  {"k": "q", "ar": "﴿ وَٱذْكُرِ ٱسْمَ رَبِّكَ وَتَبَتَّلْ إِلَيْهِ تَبْتِيلًۭا ﴾", "ref": "سورة المزمل · 8"},
+  {"k": "q", "ar": "﴿ قَدْ أَفْلَحَ مَن تَزَكَّىٰ وَذَكَرَ ٱسْمَ رَبِّهِۦ فَصَلَّىٰ ﴾", "ref": "سورة الأعلى · 14–15"},
+  {"k": "q", "ar": "﴿ فَأَمَّا مَنْ أَعْطَىٰ وَٱتَّقَىٰ وَصَدَّقَ بِٱلْحُسْنَىٰ فَسَنُيَسِّرُهُۥ لِلْيُسْرَىٰ ﴾", "ref": "سورة الليل · 5–7"},
+  {"k": "q", "ar": "﴿ مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ وَلَلْءَاخِرَةُ خَيْرٌۭ لَّكَ مِنَ ٱلْأُولَىٰ وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰٓ ﴾", "ref": "سورة الضحى · 3–5"},
+  {"k": "q", "ar": "﴿ وَٱلْعَصْرِ إِنَّ ٱلْإِنسَٰنَ لَفِى خُسْرٍ إِلَّا ٱلَّذِينَ ءَامَنُوا۟ وَعَمِلُوا۟ ٱلصَّٰلِحَٰتِ وَتَوَاصَوْا۟ بِٱلْحَقِّ وَتَوَاصَوْا۟ بِٱلصَّبْرِ ﴾", "ref": "سورة العصر · 1–3"},
+  {"k": "q", "ar": "﴿ إِنَّآ أَعْطَيْنَٰكَ ٱلْكَوْثَرَ ﴾", "ref": "سورة الكوثر · 1"},
   {"k": "q", "ar": "﴿ إِنَّ ٱلَّذِينَ ءَامَنُوا۟ وَعَمِلُوا۟ ٱلصَّٰلِحَٰتِ إِنَّا لَا نُضِيعُ أَجْرَ مَنْ أَحْسَنَ عَمَلًا ﴾", "ref": "سورة الكهف · 30"},
   {"k": "q", "ar": "﴿ هَلْ جَزَآءُ ٱلْإِحْسَٰنِ إِلَّا ٱلْإِحْسَٰنُ ﴾", "ref": "سورة الرحمن · 60"},
-  {"k": "q", "ar": "﴿ وَإِذْ تَأَذَّنَ رَبُّكُمْ لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ ۖ وَلَئِن كَفَرْتُمْ إِنَّ عَذَابِى لَشَدِيدٌۭ ﴾", "ref": "سورة إبراهيم · 7"},
-  {"k": "q", "ar": "﴿ لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًۭا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ ۖ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ ۚ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ ﴾", "ref": "سورة البقرة · 286"},
   {"k": "h", "ar": "عَنْ أَمِيرِ الْمُؤْمِنِينَ أَبِي حَفْصٍ عُمَرَ بْنِ الْخَطَّابِ رَضِيَ اللهُ عَنْهُ قَالَ: سَمِعْتُ رَسُولَ اللَّهِ ﷺ يَقُولُ: \" إنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى، فَمَنْ كَانَتْ هِجْرَتُهُ إلَى اللَّهِ وَرَسُولِهِ فَهِجْرَتُهُ إلَى اللَّهِ وَرَسُولِهِ، وَمَنْ كَانَتْ هِجْرَتُهُ لِدُنْيَا يُصِيبُهَا أَوْ امْرَأَةٍ يَنْكِحُهَا فَهِجْرَتُهُ إلَى مَا هَاجَرَ إلَيْهِ\"", "ref": "الأربعون النووية · الحديث 1"},
   {"k": "h", "ar": "عَنْ أَبِي رُقَيَّةَ تَمِيمِ بْنِ أَوْسٍ الدَّارِيِّ رَضِيَ اللهُ عَنْهُ أَنَّ النَّبِيَّ ﷺ قَالَ: \"الدِّينُ النَّصِيحَةُ.\" قُلْنَا: لِمَنْ؟ قَالَ: \"لِلَّهِ، وَلِكِتَابِهِ، وَلِرَسُولِهِ، وَلِأَئِمَّةِ الْمُسْلِمِينَ وَعَامَّتِهِمْ.\"", "ref": "الأربعون النووية · الحديث 7"},
   {"k": "h", "ar": "عَنْ أَبِي هُرَيْرَةَ رَضِيَ اللهُ عَنْهُ قَالَ: قَالَ رَسُولُ اللَّهِ ﷺ مِنْ حُسْنِ إسْلَامِ الْمَرْءِ تَرْكُهُ مَا لَا يَعْنِيهِ", "ref": "الأربعون النووية · الحديث 12"},
@@ -333,7 +406,27 @@ const QUOTES = [{"k": "q", "ar": "﴿ فَإِنَّ مَعَ ٱلْعُسْرِ
   {"k": "h", "ar": "عَنْ أَبِي هُرَيْرَةَ رَضِيَ اللهُ عَنْهُ أَنَّ رَجُلًا قَالَ لِلنَّبِيِّ ﷺ أَوْصِنِي. قَالَ: لَا تَغْضَبْ، فَرَدَّدَ مِرَارًا، قَالَ: لَا تَغْضَبْ", "ref": "الأربعون النووية · الحديث 16"},
   {"k": "h", "ar": "عَنْ أَبِي ذَرٍّ جُنْدَبِ بْنِ جُنَادَةَ، وَأَبِي عَبْدِ الرَّحْمَنِ مُعَاذِ بْنِ جَبَلٍ رَضِيَ اللَّهُ عَنْهُمَا، عَنْ رَسُولِ اللَّهِ ﷺ قَالَ: اتَّقِ اللَّهَ حَيْثُمَا كُنْت، وَأَتْبِعْ السَّيِّئَةَ الْحَسَنَةَ تَمْحُهَا، وَخَالِقْ النَّاسَ بِخُلُقٍ حَسَنٍ", "ref": "الأربعون النووية · الحديث 18"},
   {"k": "h", "ar": "عَنْ أَبِي عَمْرٍو وَقِيلَ: أَبِي عَمْرَةَ سُفْيَانَ بْنِ عَبْدِ اللَّهِ رَضِيَ اللهُ عَنْهُ قَالَ: قُلْت: يَا رَسُولَ اللَّهِ! قُلْ لِي فِي الْإِسْلَامِ قَوْلًا لَا أَسْأَلُ عَنْهُ أَحَدًا غَيْرَك؛ قَالَ: قُلْ: آمَنْت بِاَللَّهِ ثُمَّ اسْتَقِمْ", "ref": "الأربعون النووية · الحديث 21"},
-  {"k": "h", "ar": "عَنْ ابْنِ عَبَّاسٍ رَضِيَ اللَّهُ عَنْهُمَا أَنَّ رَسُولَ اللَّهِ ﷺ قَالَ: \"إنَّ اللَّهَ تَجَاوَزَ لِي عَنْ أُمَّتِي الْخَطَأَ وَالنِّسْيَانَ وَمَا اسْتُكْرِهُوا عَلَيْهِ\"", "ref": "الأربعون النووية · الحديث 39"}];
+  {"k": "h", "ar": "عَنْ ابْنِ عَبَّاسٍ رَضِيَ اللَّهُ عَنْهُمَا أَنَّ رَسُولَ اللَّهِ ﷺ قَالَ: \"إنَّ اللَّهَ تَجَاوَزَ لِي عَنْ أُمَّتِي الْخَطَأَ وَالنِّسْيَانَ وَمَا اسْتُكْرِهُوا عَلَيْهِ\"", "ref": "الأربعون النووية · الحديث 39"},
+  {"k": "h", "ar": "عَنْ أَبِي هُرَيْرَةَ رَضِيَ اللَّهُ عَنْهُ، أَنَّ رَسُولَ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ قَالَ: قَالَ اللَّهُ: أَنْفِقْ يَا ابْنَ آدَمَ، أُنْفِقْ عَلَيْكَ", "ref": "الأحاديث القدسية · الحديث 11"},
+  {"k": "h", "ar": "عَنْ أَبِي هُرَيْرَةَ قَالَ: قَالَ رَسُولُ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ: لَمَّا قَضَى اللَّهُ الْخَلْقَ، كَتَبَ فِي كِتَابِهِ عَلَى نَفْسِهِ، فَهُوَ مَوْضُوعٌ عِنْدَهُ: إِنَّ رَحْمَتِي تَغْلِبُ غَضَبِي", "ref": "الأحاديث القدسية · الحديث 1"},
+  {"k": "h", "ar": "قَالَ النَّبِيُّ ﷺ: الدَّالُّ عَلَي الْخَيْرِ كَفَاعِلِهِ", "ref": "الأربعون الدهلوية · الحديث 5"},
+  {"k": "h", "ar": "قَالَ النَّبِيُّ ﷺ: مَا قَلَّ وَكَفَى خَيْرٌ مِمَّا كَثُرَ وَأَلْهَى", "ref": "الأربعون الدهلوية · الحديث 13"},
+  {"k": "h", "ar": "قَالَ النَّبِيُّ ﷺ: الْغِنَى غِنَى النَّفْسِ", "ref": "الأربعون الدهلوية · الحديث 17"},
+  {"k": "h", "ar": "قَالَ النَّبِيُّ ﷺ: اَلْمَرْءُ مَعَ مَنْ أَحَبَّ", "ref": "الأربعون الدهلوية · الحديث 21"},
+  {"k": "h", "ar": "قَالَ النَّبِيُّ ﷺ: الْتَّائِبُ مِنَ الذَّنْبِ كَمَنْ لَا ذَنْبَ لَهُ", "ref": "الأربعون الدهلوية · الحديث 28"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: لاَ تَحْقِرَنَّ مِنَ الْمَعْرُوفِ شَيْئًا وَلَوْ أَنْ تَلْقَى أَخَاكَ بِوَجْهٍ طَلْقٍ", "ref": "صحيح مسلم"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: بَشِّرُوا وَلاَ تُنَفِّرُوا وَيَسِّرُوا وَلاَ تُعَسِّرُوا", "ref": "صحيح مسلم"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: إِنَّ اللَّهَ يَقُولُ أَنَا عِنْدَ ظَنِّ عَبْدِي بِي وَأَنَا مَعَهُ إِذَا دَعَانِي", "ref": "صحيح مسلم"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ ثَقِيلَتَانِ فِي الْمِيزَانِ حَبِيبَتَانِ إِلَى الرَّحْمَنِ سُبْحَانَ اللَّهِ وَبِحَمْدِهِ سُبْحَانَ اللَّهِ الْعَظِيمِ", "ref": "صحيح مسلم"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: إِنَّ اللَّهَ لاَ يَنْظُرُ إِلَى صُوَرِكُمْ وَأَمْوَالِكُمْ وَلَكِنْ يَنْظُرُ إِلَى قُلُوبِكُمْ وَأَعْمَالِكُمْ", "ref": "صحيح مسلم"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ", "ref": "صحيح مسلم"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: يَا عَائِشَةُ إِنَّ اللَّهَ رَفِيقٌ يُحِبُّ الرِّفْقَ وَيُعْطِي عَلَى الرِّفْقِ مَا لاَ يُعْطِي عَلَى الْعُنْفِ وَمَا لاَ يُعْطِي عَلَى مَا سِوَاهُ", "ref": "صحيح مسلم"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ طَرِيقًا إِلَى الْجَنَّةِ", "ref": "سنن الترمذي"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: إِذَا أَرَادَ اللَّهُ بِعَبْدٍ خَيْرًا اسْتَعْمَلَهُ فَقِيلَ كَيْفَ يَسْتَعْمِلُهُ يَا رَسُولَ اللَّهِ قَالَ يُوَفِّقُهُ لِعَمَلٍ صَالِحٍ قَبْلَ الْمَوْتِ", "ref": "سنن الترمذي"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: الرَّاحِمُونَ يَرْحَمُهُمُ الرَّحْمَنُ ارْحَمُوا مَنْ فِي الأَرْضِ يَرْحَمْكُمْ مَنْ فِي السَّمَاءِ الرَّحِمُ شُجْنَةٌ مِنَ الرَّحْمَنِ فَمَنْ وَصَلَهَا وَصَلَهُ اللَّهُ وَمَنْ قَطَعَهَا قَطَعَهُ اللَّهُ", "ref": "سنن الترمذي"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: مَنْ نَفَّسَ عَنْ مُسْلِمٍ كُرْبَةً مِنْ كُرَبِ الدُّنْيَا نَفَّسَ اللَّهُ عَنْهُ كُرْبَةً مِنْ كُرَبِ يَوْمِ الْقِيَامَةِ - وَمَنْ يَسَّرَ عَلَى مُعْسِرٍ يَسَّرَ اللَّهُ عَلَيْهِ فِي الدُّنْيَا وَالآخِرَةِ وَمَنْ سَتَرَ عَلَى مُسْلِمٍ سَتَرَ اللَّهُ عَلَيْهِ فِي الدُّنْيَا وَالآخِرَةِ وَاللَّهُ فِي عَوْنِ الْعَبْدِ مَا كَانَ الْعَبْدُ فِي عَوْنِ أَخِيهِ", "ref": "سنن أبي داود"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: لاَ يَشْكُرُ اللَّهَ مَنْ لاَ يَشْكُرُ النَّاسَ", "ref": "سنن أبي داود"},
+  {"k": "h", "ar": "قَالَ رَسُولُ اللَّهِ ﷺ: الْمُؤْمِنُ الْقَوِيُّ خَيْرٌ وَأَحَبُّ إِلَى اللَّهِ مِنَ الْمُؤْمِنِ الضَّعِيفِ وَفِي كُلٍّ خَيْرٌ احْرِصْ عَلَى مَا يَنْفَعُكَ وَلاَ تَعْجِزْ فَإِنْ غَلَبَكَ أَمْرٌ فَقُلْ قَدَّرَ اللَّهُ وَمَا شَاءَ فَعَلَ وَإِيَّاكَ وَاللَّوْ فَإِنَّ اللَّوْ تَفْتَحُ عَمَلَ الشَّيْطَانِ", "ref": "سنن ابن ماجه"}];
 const DEFAULT_AREAS = () => [
   { name: 'Work', emoji: '💼', items: ['Finished an important task', 'Had a focused work block', 'Helped a teammate'] },
   { name: 'Study', emoji: '📚', items: ['Studied 30+ minutes', 'Reviewed my notes', 'Learned something new'] },
@@ -415,24 +508,38 @@ function itemStats(item) {
   return runStats(k => set.has(k), k => !dys.length || dys.includes(parseKey(k).getDay()), ks[0]);
 }
 function tierEmoji(n) { return n >= 365 ? '🌈' : n >= 100 ? '👑' : n >= 60 ? '💎' : n >= 30 ? '🏆' : n >= 14 ? '🌟' : n >= 7 ? '⚡' : n >= 3 ? '🔥' : n >= 1 ? '🌿' : '🌱'; }
+function totalTier(n) { return n >= 1000 ? '🌈' : n >= 500 ? '🤩' : n >= 300 ? '👑' : n >= 200 ? '🎆' : n >= 150 ? '💎' : n >= 100 ? '🏆' : n >= 75 ? '🎖️' : n >= 50 ? '🏅' : n >= 30 ? '💪' : n >= 20 ? '🔥' : n >= 10 ? '🌟' : n >= 5 ? '⭐' : n >= 3 ? '🌱' : '✅'; }
 const CHEERS = ['Nice one 🌿', 'Well done 💚', 'That counts ✨', 'One more step 👣', 'Good work 🙌', 'You showed up 🌱', 'ما شاء الله ✨', 'Small steps add up 🌿', 'Proud of you for doing this 💛', 'Done — and it matters 🌸'];
 const MILES = [3, 7, 14, 21, 30, 50, 100, 200, 365];
+const HUGS = ['Come here — big hug! You did it 🤗', 'I’m so proud of you 🤗💛', 'Yes!! Look at you go 🎉', 'You showed up, and that is beautiful 🌸', 'A warm hug for this one 🫂', 'Every step counts — and you took it ✨', 'That’s my person!! 💪💚', 'Slow and steady wins — well done 🌿', 'You’re doing amazing 🌟', 'Mashallah, keep shining ✨'];
+function celebrate(msg, sub, big) {
+  document.querySelectorAll('.cheer,.conf').forEach(e => e.remove());
+  const el = document.createElement('div'); el.className = 'cheer' + (big ? ' big' : '');
+  el.innerHTML = `<div class="hug">${big ? '🥳' : '🤗'}</div><div class="cm">${esc(msg)}</div>${sub ? `<div class="cs">${esc(sub)}</div>` : ''}`;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 4000);
+  const E = big ? ['🎉', '🎊', '✨', '🌟', '💛', '🏆', '🥳', '💫', '🎆', '❤️'] : ['🎉', '✨', '💛', '🌸', '🌟', '💚'], n = big ? 46 : 18;
+  for (let k = 0; k < n; k++) {
+    const c = document.createElement('span'); c.className = 'conf'; c.textContent = E[Math.floor(Math.random() * E.length)];
+    c.style.cssText = `left:${Math.random() * 100}vw;--d:${(2.2 + Math.random() * 1.8).toFixed(2)}s;--w:${(Math.random() * 0.6).toFixed(2)}s;--r:${Math.floor(Math.random() * 720 - 360)}deg;font-size:${18 + Math.floor(Math.random() * 18)}px`;
+    document.body.appendChild(c); setTimeout(() => c.remove(), 5000);
+  }
+}
 function cheer(areaId, itemId, full) {
   if (ui.cheer === false) return;
   const area = cfg.areas.find(a => a.id === areaId), item = area && area.items.find(i => i.id === itemId);
-  const rnd = () => CHEERS[Math.floor(Math.random() * CHEERS.length)];
-  if (!item || !full) return toast(rnd(), 2400);
+  const rnd = () => HUGS[Math.floor(Math.random() * HUGS.length)];
+  if (!item || !full) return celebrate(rnd(), '', false);
   const st = itemStats(item), d = dayOf(cur);
   let all = 0, tot = 0; cfg.areas.forEach(a => { const [x, y] = areaCounts(a, d); all += x; tot += y; });
   const ov = streakOf(null);
-  let m;
-  if (tot && all === tot) m = '🎉 Everything done today — rest easy';
-  else if (MILES.includes(st.cur)) m = `${tierEmoji(st.cur)} ${st.cur} in a row for “${item.text}” — lovely consistency!`;
-  else if (countOf(cur) === 1 && MILES.includes(ov.cur)) m = `🔥 ${ov.cur}-day streak — keep going!`;
-  else if (st.total === 1) m = 'First time — starting is the hardest part 🌱';
-  else if ([10, 25, 50, 100, 250, 500, 1000].includes(st.total)) m = `That’s ${st.total} times you’ve done this 🎉`;
+  let m, sub = '', big = false;
+  if (tot && all === tot) { m = 'EVERYTHING done today!! 🎉 Come here, big hug 🤗'; sub = 'Rest easy — you earned it.'; big = true; }
+  else if (MILES.includes(st.cur)) { m = `WOW!! ${st.cur} in a row 🔥 for “${item.text}”`; sub = 'That is real consistency. So proud of you!'; big = true; }
+  else if (countOf(cur) === 1 && MILES.includes(ov.cur)) { m = `${ov.cur}-day streak!! 🔥🔥`; sub = 'You keep showing up. Amazing.'; big = true; }
+  else if ([10, 25, 50, 100, 250, 500, 1000].includes(st.total)) { m = `${totalTier(st.total)} ${st.total} times!! “${item.text}”`; sub = 'Look how far you have come!'; big = true; }
+  else if (st.total === 1) { m = 'First time — starting is the hardest part 🌱'; sub = 'A big hug for beginning 🤗'; }
   else m = rnd();
-  toast(m, 3000);
+  celebrate(m, sub, big);
 }
 function stampDoc(docKey, obj, flatFn) {
   const cur = flatFn(obj), prev = flatCache[docKey] || {};
@@ -797,6 +904,7 @@ function render() {
   document.getElementById('dlabel').textContent = cur === todayKey() ? 'Today · ' + fmtShort(cur) : fmtShort(cur);
   renderBanner(); renderTabs(); renderWeek();
   const main = document.getElementById('main');
+  main.className = editMode ? '' : 'lay-' + (ui.layout || 'cards');
   if (!cfg.areas.length && !editMode) main.innerHTML = '<div class="empty">No areas yet. Tap “Edit areas” to create your first one.</div>';
   else main.innerHTML = (editMode ? '' : renderProgress() + (view === 'all' ? renderQuote() + renderCheckin() : '')) + renderCards() + (editMode && view === 'all' ? '<button class="btn" data-act="addarea">＋ Add an area</button>' : '');
   if (sum) renderSummary(); else if (cal) renderCal(); else if (st) renderStats(); else if (td) renderTidy(); else if (bk) renderBackup(); else if (ac) renderAccount(); else if (th) renderTheme(); else if (tk) renderTask(); else if (rm) renderRem(); else if (mn) renderMenu(); else document.getElementById('modal').innerHTML = '';
@@ -823,15 +931,12 @@ function renderWeek() {
 function renderProgress() {
   const d = dayOf(cur);
   const areas = view === 'all' ? cfg.areas : cfg.areas.filter(a => a.id === view);
-  let done = 0, total = 0;
-  areas.forEach(a => { const [x, y] = areaCounts(a, d); done += x; total += y; });
-  const extra = d.extras.filter(e => view === 'all' || e.a === view).length;
-  const pct = total ? Math.min(100, Math.round(done / total * 100)) : 0;
+  let done = 0;
+  areas.forEach(a => { done += areaCounts(a, d)[0]; });
+  done += d.extras.filter(e => view === 'all' || e.a === view).length;
   const sk = streakOf(view === 'all' ? null : view), ar = areas[0];
-  const lbl = view === 'all' ? 'day<br>streak' : `day streak<br>${esc(ar ? ar.emoji + ' ' + ar.name : '')}`;
-  const sub = [sk.best ? 'Best ' + sk.best : '', sk.total ? sk.total + ' day' + (sk.total === 1 ? '' : 's') + ' done' : ''].filter(Boolean).join(' · ') || 'Every day you do something adds up';
-  const keep = sk.cur > 0 && !(cur === todayKey() && done + extra > 0) && cur === todayKey() ? '<div class="hs" style="margin-top:-4px">One small thing today keeps it going 🌿</div>' : '';
-  return `<div class="hero" data-act="openstats"><div class="hm"><span class="he">${tierEmoji(sk.cur)}</span><span class="hn">${sk.cur}</span><span class="hl">${lbl}</span></div><div class="hs">${sub}</div>${keep}<div class="bar"><i style="width:${pct}%"></i></div><div class="hr"><span>Today</span><span>${done}${total ? ' of ' + total : ''}${extra ? ' · +' + extra + ' extra' : ''}</span></div></div>`;
+  const today = done ? `${done === 1 ? '1 thing' : done + ' things'} ${cur === todayKey() ? 'today' : 'that day'} ${done >= 10 ? '🤩' : done >= 5 ? '🎉' : '✓'}` : '';
+  return `<div class="hero2" data-act="openstats"><span class="he">${tierEmoji(sk.cur)}</span><span class="hn">${sk.cur}</span><span class="hl">day streak${view === 'all' ? '' : ' · ' + esc(ar ? ar.emoji : '')}</span><span class="hr2">${sk.best ? 'Best ' + sk.best : ''}${sk.best && today ? ' · ' : ''}${today}</span></div>`;
 }
 function quoteList() { return QUOTES.concat((ui.myQuotes || []).map(q => ({ k: 'm', ar: q.ar, ref: q.ref || '' }))); }
 function quoteOfDay() {
@@ -869,32 +974,37 @@ function renderCards() {
   }
   return h;
 }
+const openNote = {};
 function itemRows(a, i, d) {
-  const kids = kidsOf(i), s = itemState(i, d), n = kids.filter(k => d.done[k.id]).length;
-  let h = `<div class="itemrow"><button class="item ${s === 'full' ? 'done' : s === 'part' ? 'part' : ''}" data-act="toggle" data-a="${esc(a.id)}" data-id="${esc(i.id)}"><span class="box">${s === 'full' ? '✓' : s === 'part' ? '–' : ''}</span><span class="tx">${esc(i.text)}</span></button>`;
-  const ist = itemStats(i);
-  if (ist.cur >= 2) h += `<button class="chip" data-act="itemsk" data-a="${esc(a.id)}" data-id="${esc(i.id)}" title="Streak">🔥${ist.cur}</button>`;
-  else if (ist.total > 0) h += `<button class="chip dim" data-act="itemsk" data-a="${esc(a.id)}" data-id="${esc(i.id)}" title="History">×${ist.total}</button>`;
+  const kids = kidsOf(i), s = itemState(i, d), n = kids.filter(k => d.done[k.id]).length, note = d.notes[i.id] || '', ist = itemStats(i);
+  const openK = kids.length && openKids[i.id];
+  let h = `<div class="it ${openNote[i.id] || openK ? 'open' : ''}"><div class="itemrow"><button class="item ${s === 'full' ? 'done' : s === 'part' ? 'part' : ''}" data-act="toggle" data-a="${esc(a.id)}" data-id="${esc(i.id)}"><span class="box">${s === 'full' ? '✓' : s === 'part' ? '–' : ''}</span><span class="tx">${esc(i.text)}</span></button>`;
+  if (ist.total > 0) h += `<button class="chip" data-act="itemsk" data-a="${esc(a.id)}" data-id="${esc(i.id)}" title="Streak & history">${ist.cur >= 2 ? '🔥' + ist.cur + ' · ' : ''}${totalTier(ist.total)}${ist.total}</button>`;
+  h += `<button class="chip nb ${note ? 'on' : ''}" data-act="inote" data-id="${esc(i.id)}" title="Write a note">${note ? '📝' : '✎'}</button>`;
   if (kids.length) h += `<button class="kt" data-act="kidopen" data-id="${esc(i.id)}">${n}/${kids.length} ${openKids[i.id] ? '▾' : '▸'}</button>`;
   h += '</div>';
-  if (kids.length && openKids[i.id]) kids.forEach(k => {
+  if (openNote[i.id]) h += `<textarea class="note inote" data-note="${esc(i.id)}" placeholder="Write about it — how it went, how you felt…">${esc(note)}</textarea>`;
+  else if (note) h += `<div class="ipv" data-act="inote" data-id="${esc(i.id)}">${esc(note)}</div>`;
+  if (openK) kids.forEach(k => {
     h += `<button class="item kid ${d.done[k.id] ? 'done' : ''}" data-act="togglekid" data-a="${esc(a.id)}" data-i="${esc(i.id)}" data-id="${esc(k.id)}"><span class="box">${d.done[k.id] ? '✓' : ''}</span><span class="tx">${esc(k.text)}</span></button>`;
   });
-  return h;
+  return h + '</div>';
 }
 function renderCard(a, d) {
   const folded = view === 'all' && ui.collapsed[a.id];
   const [done, total] = areaCounts(a, d);
   const extras = d.extras.filter(e => e.a === a.id), sk = streakOf(a.id);
-  let h = `<div class="card ${folded ? 'folded' : ''}"><h2 data-act="fold" data-a="${esc(a.id)}"><span class="chev">${folded ? '▸' : '▾'}</span><span>${esc(a.emoji)}</span><span>${esc(a.name)}</span><span class="cnt">${sk.cur >= 2 ? '🔥' + sk.cur + ' · ' : ''}${done}/${total}${extras.length ? ' +' + extras.length : ''}</span></h2>`;
+  let h = `<div class="card ${folded ? 'folded' : ''}"><h2 data-act="fold" data-a="${esc(a.id)}"><span class="chev">${folded ? '▸' : '▾'}</span><span>${esc(a.emoji)}</span><span>${esc(a.name)}</span><span class="cnt">${sk.cur >= 2 ? '🔥' + sk.cur + ' · ' : ''}${done + extras.length ? '✓ ' + (done + extras.length) : ''}</span></h2>`;
   if (folded) return h + '</div>';
   if (!a.items.length) h += '<div class="empty" style="padding:8px">No items yet. Use “Edit areas” to add some.</div>';
   let hidden = 0, notToday = 0;
+  h += '<div class="items">';
   a.items.forEach(i => {
     if (!itemVisible(i, cur) && itemState(i, d) === 'none') { notToday++; return; }
     if (ui.hideDone && itemState(i, d) === 'full') { hidden++; return; }
     h += itemRows(a, i, d);
   });
+  h += '</div>';
   if (hidden) h += `<div class="status" style="padding:6px">✓ ${hidden} completed hidden</div>`;
   if (notToday) h += `<div class="status" style="padding:4px 6px">📅 ${notToday} task${notToday === 1 ? '' : 's'} not scheduled for this day</div>`;
   if (extras.length) {
@@ -1002,6 +1112,7 @@ function renderMenu() {
   b += row('menuedit', '✏️', editMode ? 'Done editing' : 'Edit areas', 'Rename, add tasks and branches, choose days');
   b += row('openstats', '📊', 'Stats & streaks', 'Reports, trends, how you felt');
   b += row('opentidy', '🧹', 'Tidy up', 'Duplicates and merging items');
+  b += row('cyclelay', '🧩', 'Layout: ' + (LAYOUTS.find(l => l[0] === (ui.layout || 'cards')) || LAYOUTS[0])[1], 'Tap to switch how the page looks');
   b += row('openrm', '🔔', 'Reminders & inspiration', 'Daily reminder, verse of the day, streak style');
   b += row('opentheme', '🎨', 'Look & settings', 'Colors, when my day starts');
   b += row('openac', '☁️', 'Sync', session ? 'Signed in as ' + esc(session.user.email || '') : (SB ? 'Sign in to use all your devices' : 'Not set up'));
@@ -1065,8 +1176,9 @@ async function buildSummary() {
       const lines = [];
       a.items.forEach(i => {
         const kids = kidsOf(i), dk = kids.filter(x => d.done[x.id]);
-        if (dk.length) lines.push({ t: i.text, kids: dk.map(x => x.text) });
-        else if (d.done[i.id]) lines.push({ t: i.text, kids: [] });
+        if (dk.length) lines.push({ t: i.text, kids: dk.map(x => x.text), n: d.notes[i.id] || '' });
+        else if (d.done[i.id]) lines.push({ t: i.text, kids: [], n: d.notes[i.id] || '' });
+        else if (d.notes[i.id]) lines.push({ t: i.text, kids: [], n: d.notes[i.id], only: true });
       });
       d.extras.filter(e => e.a === a.id).forEach(e => lines.push({ t: e.t, kids: (e.kids || []).map(x => x.t) }));
       if (lines.length || d.notes[a.id]) g(a.id).lines.push(...lines);
@@ -1079,7 +1191,7 @@ async function buildSummary() {
       if (v.p) ln.kids.push(v.t);
     });
     d.extras.filter(e => !find(e.a)).forEach(e => g('other').lines.push({ t: e.t, kids: (e.kids || []).map(x => x.t) }));
-    return { key: k, groups, day: d.notes.day || '', scores: d.scores || {}, total: groups.reduce((s, x) => s + x.lines.length, 0) };
+    return { key: k, groups, day: d.notes.day || '', scores: d.scores || {}, total: groups.reduce((s, x) => s + x.lines.filter(l => !l.only).length, 0) };
   });
 }
 function summaryText(data) {
@@ -1089,7 +1201,7 @@ function summaryText(data) {
     out.push(fmtLong(day.key));
     day.groups.forEach(gr => {
       out.push(`${gr.emoji} ${gr.name}`);
-      gr.lines.forEach(l => { out.push(`  ✓ ${l.t}`); l.kids.forEach(x => out.push(`      ↳ ${x}`)); });
+      gr.lines.forEach(l => { out.push(`  ${l.only ? '•' : '✓'} ${l.t}`); l.kids.forEach(x => out.push(`      ↳ ${x}`)); if (l.n) out.push(`      📝 ${l.n.replace(/\n/g, ' ')}`); });
       if (gr.note) out.push(`  📝 ${gr.note}`);
     });
     if (scoreLine(day)) out.push(`💗 ${scoreLine(day)}`);
@@ -1111,7 +1223,7 @@ async function renderSummary() {
     body += `<div class="sum-day sum-head"><span>${esc(fmtLong(day.key))} · ${day.total} done</span><button class="btn small" data-act="editday" data-id="${day.key}">✏️ Edit day</button></div>`;
     day.groups.forEach(gr => {
       body += `<div class="sum-area">${esc(gr.emoji)} ${esc(gr.name)}</div>`;
-      gr.lines.forEach(l => { body += `<div class="sum-line">✓ ${esc(l.t)}</div>`; l.kids.forEach(x => { body += `<div class="sum-kid">↳ ${esc(x)}</div>`; }); });
+      gr.lines.forEach(l => { body += `<div class="sum-line">${l.only ? '•' : '✓'} ${esc(l.t)}</div>`; l.kids.forEach(x => { body += `<div class="sum-kid">↳ ${esc(x)}</div>`; }); if (l.n) body += `<div class="sum-kid" style="font-style:italic">📝 ${esc(l.n)}</div>`; });
       if (gr.note) body += `<div class="sum-note">${esc(gr.note)}</div>`;
     });
     if (scoreLine(day)) body += `<div class="sum-line" style="margin-top:6px">💗 ${esc(scoreLine(day))}</div>`;
@@ -1360,6 +1472,9 @@ document.addEventListener('click', async ev => {
     case 'summary': closeAll(); sum = { range: 'day', from: addDays(cur, -6), to: cur }; return render();
     case 'opencal': closeAll(); cal = { month: cur.slice(0, 7) }; return render();
     case 'openstats': closeAll(); st = { range: 30 }; return render();
+    case 'layout': ui.layout = id; saveUi(); return render();
+    case 'cyclelay': { closeAll(); const ks = LAYOUTS.map(l => l[0]); ui.layout = ks[(ks.indexOf(ui.layout || 'cards') + 1) % ks.length]; saveUi(); return render(); }
+    case 'inote': { openNote[id] = !openNote[id]; render(); if (openNote[id]) { const t = document.querySelector(`textarea[data-note="${id}"]`); if (t) t.focus(); } return; }
     case 'itemsk': closeAll(); tk = { a: aid, id }; return render();
     case 'openrm': closeAll(); rm = {}; return render();
     case 'tgl': {
