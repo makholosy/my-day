@@ -167,7 +167,7 @@ input[type=color]{width:52px;height:38px;border:1px solid var(--line);border-rad
     <button class="btn" data-act="openstats">📊 Stats</button>
     <button class="btn" data-act="opentidy">🧹 Tidy</button>
     <button class="btn" data-act="openbk">💾 Backup</button>
-    <button class="btn" data-act="opentheme">🎨 Theme</button>
+    <button class="btn" data-act="opentheme">🎨 Look & settings</button>
     <button class="btn" data-act="openac" id="syncbtn">☁️ Sync</button>
     <button class="btn" data-act="today">Today</button>
     <span class="spacer"></span>
@@ -225,10 +225,11 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () =
 function saveTheme() { cfg.theme = { preset: theme.preset, mode: theme.mode, accent: theme.accent }; saveCfg(); }
 function renderTheme() {
   const dark = isDark(), T = THEMES[theme.preset], cur = theme.accent || (dark ? T.dark : T.light).accent;
-  let body = '<h3>🎨 Theme</h3><h4>Color palette</h4><div class="swatches">' + Object.entries(THEMES).map(([k, t]) => { const c = dark ? t.dark : t.light; return `<button class="sw ${theme.preset === k ? 'on' : ''}" data-act="preset" data-id="${k}"><i style="background:linear-gradient(135deg,${c.bg} 50%,${c.accent} 50%)"></i>${t.name}</button>`; }).join('') + '</div>';
+  let body = '<h3>🎨 Look & settings</h3><h4>Color palette</h4><div class="swatches">' + Object.entries(THEMES).map(([k, t]) => { const c = dark ? t.dark : t.light; return `<button class="sw ${theme.preset === k ? 'on' : ''}" data-act="preset" data-id="${k}"><i style="background:linear-gradient(135deg,${c.bg} 50%,${c.accent} 50%)"></i>${t.name}</button>`; }).join('') + '</div>';
   body += `<h4>Light or dark</h4><div class="seg">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([m, l]) => `<button data-act="tmode" data-id="${m}" class="${theme.mode === m ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   body += `<h4>Your own accent color</h4><div style="display:flex;align-items:center;gap:10px"><input type="color" data-accent value="${esc(cur)}"><span class="hint" style="flex:1">Pick any color for buttons, ticks and highlights.</span>${theme.accent ? '<button class="btn small" data-act="accentreset">Reset</button>' : ''}</div>`;
-  body += '<div class="hint" style="margin-top:12px">Your theme is saved with your account, so it follows you to your other devices.</div>';
+  body += `<h4>My day starts at</h4><select class="note" data-daystart style="min-height:0">${[0, 1, 2, 3, 4, 5, 6].map(h => `<option value="${h}" ${(cfg.dayStart || 0) === h ? 'selected' : ''}>${h === 0 ? 'Midnight (12 am)' : h + ' am'}</option>`).join('')}</select><div class="hint">Things you log before this hour count toward the previous day. Handy if you stay up late.</div>`;
+  body += '<div class="hint" style="margin-top:12px">Your settings are saved with your account, so it follows you to your other devices.</div>';
   document.getElementById('modal').innerHTML = closer(body + '<div style="margin-top:16px"><button class="btn primary" data-act="closepanel" style="width:100%">Done</button></div>');
 }
 
@@ -251,7 +252,7 @@ const DEFAULT_AREAS = () => [
 
 let cfg = { areas: [] };
 let days = {};            // key -> {done:{id:{t,a,p?,pt?}}, extras:[{id,a,t,kids:[{id,t}]}], notes:{}, scores:{}}
-let cur = keyOf(new Date());
+let cur = todayKey();
 let view = 'all';
 let editMode = false;
 let sum = null, cal = null, st = null, td = null, bk = null, ac = null, th = null, ready = false, pendingRender = false;
@@ -271,15 +272,118 @@ let session = lsGet('session');
 let dirty = new Set(lsGet('dirty') || []);
 let syncing = false, pushTimer = null, lastErr = '', diagOut = null;
 const saveDirty = () => lsSet('dirty', [...dirty]);
+
+/* clock: stamp edits with the server's time, not this device's clock */
+let clockOffset = (lsGet('clock') || {}).offset || 0;
+const nowU = () => Date.now() + clockOffset;
+function setOffset(ms) { clockOffset = Math.round(ms); lsSet('clock', { offset: clockOffset, at: Date.now() }); }
+function noteServerTime(rows, t0) { if (rows && rows[0] && rows[0].updated_at) { const t1 = Date.now(); setOffset(Date.parse(rows[0].updated_at) - (t0 + t1) / 2); } }
+const canon = o => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v)) ? Object.keys(v).sort().reduce((a, x) => (a[x] = v[x], a), {}) : v);
+
+/* "my day starts at N am" */
+function todayKey() { return keyOf(new Date(Date.now() - ((typeof cfg !== 'undefined' && cfg.dayStart) || 0) * 3600000)); }
+
+/* every piece of a day / of the config is its own little record with its own timestamp, so two devices can be merged */
+const flatCache = {};
+function stampDoc(docKey, obj, flatFn) {
+  const cur = flatFn(obj), prev = flatCache[docKey] || {};
+  obj.t = obj.t || {};
+  const ts = nowU();
+  new Set([...Object.keys(cur), ...Object.keys(prev)]).forEach(k => { if (cur[k] !== prev[k]) obj.t[k] = ts; });
+  flatCache[docKey] = cur;
+}
+function flattenDay(d) {
+  const m = {};
+  Object.entries(d.done || {}).forEach(([id, v]) => { m['done:' + id] = JSON.stringify(v); });
+  (d.extras || []).forEach(e => { const { kids, ...rest } = e; m['x:' + e.id] = JSON.stringify(rest); (kids || []).forEach(k => { m['xk:' + e.id + ':' + k.id] = JSON.stringify(k); }); });
+  Object.entries(d.notes || {}).forEach(([k, v]) => { if (v) m['n:' + k] = JSON.stringify(v); });
+  Object.entries(d.scores || {}).forEach(([k, v]) => { m['s:' + k] = JSON.stringify(v); });
+  return m;
+}
+function normDay(v) {
+  const d = { done: v.done || {}, extras: (v.extras || []).map(e => ({ ...e, kids: e.kids || [] })), notes: v.notes || {}, scores: v.scores || {}, t: Object.assign({}, v.t), _u: v._u };
+  const base = v._u || 0;
+  Object.keys(flattenDay(d)).forEach(k => { if (d.t[k] === undefined) d.t[k] = base; });
+  return d;
+}
+function mergeDay(a, b) {
+  const A = flattenDay(a), B = flattenDay(b), val = {}, t = {};
+  new Set([...Object.keys(a.t), ...Object.keys(b.t), ...Object.keys(A), ...Object.keys(B)]).forEach(k => {
+    const ta = a.t[k] || 0, tb = b.t[k] || 0, va = A[k], vb = B[k];
+    const pick = tb > ta ? 'b' : ta > tb ? 'a' : (va !== undefined ? 'a' : 'b');
+    const v = pick === 'a' ? va : vb;
+    t[k] = Math.max(ta, tb); if (v !== undefined) val[k] = v;
+  });
+  const out = { done: {}, extras: [], notes: {}, scores: {}, t, _u: Math.max(a._u || 0, b._u || 0) }, ex = {};
+  Object.keys(val).forEach(k => {
+    const v = JSON.parse(val[k]);
+    if (k.startsWith('done:')) out.done[k.slice(5)] = v;
+    else if (k.startsWith('n:')) out.notes[k.slice(2)] = v;
+    else if (k.startsWith('s:')) out.scores[k.slice(2)] = v;
+    else if (k.startsWith('x:')) { const e = { ...v, kids: [] }; ex[e.id] = e; out.extras.push(e); }
+  });
+  Object.keys(val).forEach(k => { if (k.startsWith('xk:')) { const e = ex[k.split(':')[1]]; if (e) e.kids.push(JSON.parse(val[k])); } });
+  const byC = (x, y) => (x.c || 0) - (y.c || 0);
+  out.extras.sort(byC); out.extras.forEach(e => e.kids.sort(byC));
+  return out;
+}
+function flattenCfg(c) {
+  const m = {};
+  m['o:areas'] = JSON.stringify((c.areas || []).map(a => a.id));
+  (c.areas || []).forEach(a => {
+    m['a:' + a.id] = JSON.stringify({ name: a.name, emoji: a.emoji });
+    m['o:' + a.id] = JSON.stringify(a.items.map(i => i.id));
+    a.items.forEach(i => {
+      const ks = i.kids || [];
+      m['i:' + a.id + ':' + i.id] = JSON.stringify({ text: i.text });
+      m['o:' + a.id + ':' + i.id] = JSON.stringify(ks.map(k => k.id));
+      ks.forEach(k => { m['k:' + a.id + ':' + i.id + ':' + k.id] = JSON.stringify({ text: k.text }); });
+    });
+  });
+  if (c.theme) m['theme'] = JSON.stringify(c.theme);
+  m['dayStart'] = String(c.dayStart || 0);
+  return m;
+}
+function normCfg(v) {
+  const c = { areas: (v.areas || []).map(a => ({ id: a.id, name: a.name, emoji: a.emoji, items: (a.items || []).map(i => ({ id: i.id, text: i.text, kids: (i.kids || []).map(k => ({ id: k.id, text: k.text })) })) })), theme: v.theme, dayStart: v.dayStart || 0, t: Object.assign({}, v.t), _u: v._u };
+  if (v.seed) c.seed = true;
+  const base = v._u || 0;
+  Object.keys(flattenCfg(c)).forEach(k => { if (c.t[k] === undefined) c.t[k] = base; });
+  return c;
+}
+function mergeCfg(a, b) {
+  const A = flattenCfg(a), B = flattenCfg(b), val = {}, t = {};
+  new Set([...Object.keys(a.t), ...Object.keys(b.t), ...Object.keys(A), ...Object.keys(B)]).forEach(k => {
+    const ta = a.t[k] || 0, tb = b.t[k] || 0, va = A[k], vb = B[k];
+    const pick = tb > ta ? 'b' : ta > tb ? 'a' : (va !== undefined ? 'a' : 'b');
+    const v = pick === 'a' ? va : vb;
+    t[k] = Math.max(ta, tb); if (v !== undefined) val[k] = v;
+  });
+  const keys = Object.keys(val);
+  const order = (list, key) => { const o = val[key] ? JSON.parse(val[key]) : []; list.sort((x, y) => { const i = o.indexOf(x.id), j = o.indexOf(y.id); return (i < 0 ? 1e9 : i) - (j < 0 ? 1e9 : j); }); };
+  const areas = keys.filter(k => k.startsWith('a:')).map(k => ({ id: k.slice(2), ...JSON.parse(val[k]) }));
+  order(areas, 'o:areas');
+  areas.forEach(a => {
+    a.items = keys.filter(k => k.startsWith('i:' + a.id + ':')).map(k => ({ id: k.split(':')[2], text: JSON.parse(val[k]).text }));
+    order(a.items, 'o:' + a.id);
+    a.items.forEach(i => {
+      i.kids = keys.filter(k => k.startsWith('k:' + a.id + ':' + i.id + ':')).map(k => ({ id: k.split(':')[3], text: JSON.parse(val[k]).text }));
+      order(i.kids, 'o:' + a.id + ':' + i.id);
+    });
+  });
+  const out = { areas, t, dayStart: Number(val['dayStart']) || 0, _u: Math.max(a._u || 0, b._u || 0) };
+  if (val['theme']) out.theme = JSON.parse(val['theme']);
+  return out;
+}
 function setStatus(t) { document.getElementById('status').textContent = t || ''; }
 async function loadKey(k) { return lsGet(k); }
 function saveKey(k, v) {
-  v._u = Date.now(); lsSet(k, v);
+  v._u = nowU(); lsSet(k, v);
   if (SB) { dirty.add(k); saveDirty(); }
   if (SB && session) { clearTimeout(pushTimer); setStatus('Saving…'); pushTimer = setTimeout(() => sync(), 1200); }
 }
-const saveCfg = () => saveKey('config', cfg);
-const saveDay = k => saveKey('day-' + k, days[k]);
+const saveCfg = keep => { if (keep !== true) delete cfg.seed; stampDoc('config', cfg, flattenCfg); saveKey('config', cfg); };
+const saveDay = k => { stampDoc('day-' + k, days[k], flattenDay); saveKey('day-' + k, days[k]); };
 function localDocKeys() {
   const out = [];
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(LS)) { const n = k.slice(LS.length); if (n === 'config' || n.startsWith('day-')) out.push(n); } } } catch (e) {}
@@ -307,11 +411,66 @@ async function rest(path, opts = {}) {
   const t = await ensureToken();
   const r = await fetch(SB.url + '/rest/v1/' + path, { ...opts, headers: { apikey: SB.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
   if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.message || j.msg || j.hint || ''; } catch (x) {} const e = new Error('HTTP ' + r.status + (m ? ': ' + m : '')); e.status = r.status; throw e; }
-  return opts.method === 'POST' ? null : r.json();
+  const wantRows = String((opts.headers && opts.headers.Prefer) || '').includes('representation');
+  return (opts.method === 'POST' && !wantRows) ? null : r.json();
 }
 function applyRemote(key, data) {
-  if (key === 'config' && Array.isArray(data.areas)) { cfg = data; applyTheme(cfg.theme); }
-  else if (key.startsWith('day-')) { const k = key.slice(4); days[k] = { done: data.done || {}, extras: data.extras || [], notes: data.notes || {}, scores: data.scores || {}, _u: data._u }; }
+  if (key === 'config' && Array.isArray(data.areas)) { cfg = normCfg(data); flatCache.config = flattenCfg(cfg); applyTheme(cfg.theme); }
+  else if (key.startsWith('day-')) { const k = key.slice(4); days[k] = normDay(data); flatCache[key] = flattenDay(days[k]); }
+}
+async function calibrate() {
+  const t0 = Date.now();
+  const rows = await rest('tracker_docs?on_conflict=user_id,key&select=updated_at', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify([{ user_id: session.user.id, key: '_ping', data: { _u: t0 } }]) });
+  noteServerTime(rows, t0);
+}
+async function pullAll() {
+  let changed = false, since = lsGet('lastpull');
+  const first = !since, seen = new Set(), ver = lsGet('ver') || {};
+  let pages = 0;
+  for (;;) {
+    const q = 'tracker_docs?select=key,data,updated_at&order=updated_at.asc&limit=1000' + (since ? '&updated_at=gte.' + encodeURIComponent(since) : '');
+    const rows = await rest(q);
+    rows.forEach(r => {
+      if (r.key !== 'config' && !String(r.key).startsWith('day-')) return;
+      seen.add(r.key); ver[r.key] = r.updated_at;
+      const isCfg = r.key === 'config', rem = r.data || {}, loc = lsGet(r.key);
+      const ru = rem._u || 0, lu = (loc && loc._u) || 0;
+      const take = () => { lsSet(r.key, rem); applyRemote(r.key, rem); changed = true; dirty.delete(r.key); };
+      if (!loc) return take();
+      if (first && isCfg && loc.seed) return take();
+      if (!dirty.has(r.key)) { if (ru > lu) take(); else if (lu > ru) dirty.add(r.key); return; }
+      // unsynced edits here AND changes elsewhere: merge piece by piece instead of picking a winner
+      const L = isCfg ? normCfg(loc) : normDay(loc), R = isCfg ? normCfg(rem) : normDay(rem);
+      const m = isCfg ? mergeCfg(L, R) : mergeDay(L, R), ff = isCfg ? flattenCfg : flattenDay;
+      if (canon(ff(m)) === canon(ff(R)) && canon(m.t) === canon(R.t)) return take();
+      m._u = nowU(); lsSet(r.key, m); applyRemote(r.key, m); dirty.add(r.key); changed = true;
+    });
+    const last = rows.length ? rows[rows.length - 1].updated_at : null;
+    if (rows.length < 1000 || !last || last === since || ++pages > 30) { if (last) since = last; break; }
+    since = last;
+  }
+  if (first) localDocKeys().forEach(k => { if (!seen.has(k)) dirty.add(k); });
+  lsSet('lastpull', since || '1970-01-01T00:00:00+00:00'); lsSet('ver', ver);
+  return changed;
+}
+// Push only if nobody else wrote since we last looked (the server rejects it otherwise); then we pull, merge and retry.
+async function pushDirty() {
+  const ver = lsGet('ver') || {};
+  let conflict = false;
+  for (const k of [...dirty]) {
+    const v = lsGet(k); if (!v) { dirty.delete(k); continue; }
+    const stamp = v._u, t0 = Date.now();
+    let rows;
+    try {
+      if (ver[k]) rows = await rest('tracker_docs?user_id=eq.' + session.user.id + '&key=eq.' + encodeURIComponent(k) + '&updated_at=eq.' + encodeURIComponent(ver[k]) + '&select=updated_at', { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ data: v }) });
+      else rows = await rest('tracker_docs?select=updated_at', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify([{ user_id: session.user.id, key: k, data: v }]) });
+    } catch (e) { if (e.status === 409) { conflict = true; if (!ver[k]) lsSet('lastpull', '1970-01-01T00:00:00+00:00'); continue; } throw e; }
+    if (!rows || !rows.length) { conflict = true; continue; }
+    ver[k] = rows[0].updated_at; noteServerTime(rows, t0);
+    const now = lsGet(k); if (!now || now._u === stamp) dirty.delete(k);
+  }
+  lsSet('ver', ver); saveDirty();
+  return conflict;
 }
 async function sync() {
   if (!SB || !session || syncing) return;
@@ -319,31 +478,8 @@ async function sync() {
   syncing = true;
   let changed = false;
   try {
-    let since = lsGet('lastpull');
-    const first = !since, seen = new Set();
-    let pages = 0;
-    for (;;) {
-      const q = 'tracker_docs?select=key,data,updated_at&order=updated_at.asc&limit=1000' + (since ? '&updated_at=gte.' + encodeURIComponent(since) : '');
-      const rows = await rest(q);
-      rows.forEach(r => {
-        if (r.key !== 'config' && !String(r.key).startsWith('day-')) return;
-        seen.add(r.key);
-        const loc = lsGet(r.key), ru = (r.data && r.data._u) || 0, lu = (loc && loc._u) || 0;
-        if (!loc || ru > lu || (first && r.key === 'config')) { lsSet(r.key, r.data); applyRemote(r.key, r.data); changed = true; dirty.delete(r.key); }
-        else if (lu > ru) dirty.add(r.key);
-      });
-      const last = rows.length ? rows[rows.length - 1].updated_at : null;
-      if (rows.length < 1000 || !last || last === since || ++pages > 30) { if (last) since = last; break; }
-      since = last;
-    }
-    if (first) localDocKeys().forEach(k => { if (!seen.has(k)) dirty.add(k); });
-    lsSet('lastpull', since || '1970-01-01T00:00:00+00:00');
-    const keys = [...dirty], pushed = {};
-    const body = [];
-    keys.forEach(k => { const v = lsGet(k); if (v) { pushed[k] = v._u; body.push({ user_id: session.user.id, key: k, data: v }); } });
-    if (body.length) await rest('tracker_docs?on_conflict=user_id,key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(body) });
-    keys.forEach(k => { const v = lsGet(k); if (!v || pushed[k] === undefined || v._u === pushed[k]) dirty.delete(k); });
-    saveDirty();
+    const ck = lsGet('clock'); if (!ck || Date.now() - ck.at > 6 * 3600000) await calibrate();
+    for (let i = 0; i < 4; i++) { if (await pullAll()) changed = true; if (!(await pushDirty())) break; }
     lastErr = '';
     setStatus('Synced ✓ ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     if (changed && ready) { const ae = document.activeElement; if (ae && /INPUT|TEXTAREA/.test(ae.tagName)) pendingRender = true; else render(); }
@@ -356,7 +492,7 @@ async function accountAction(mode, email, pw) {
   const j = await authReq(mode === 'up' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { email, password: pw });
   if (!j.access_token) return 'confirm';
   const owner = lsGet('owner');
-  if (owner && owner !== (j.user && j.user.id)) { localDocKeys().forEach(k => { try { localStorage.removeItem(LS + k); } catch (e) {} }); lsSet('lastpull', null); dirty = new Set(); saveDirty(); days = {}; cfg = { areas: [] }; }
+  if (owner && owner !== (j.user && j.user.id)) { localDocKeys().forEach(k => { try { localStorage.removeItem(LS + k); } catch (e) {} }); lsSet('lastpull', null); dirty = new Set(); saveDirty(); days = {}; cfg = { areas: [] }; Object.keys(flatCache).forEach(x => delete flatCache[x]); }
   setSession(j); lsSet('owner', j.user.id);
   return 'ok';
 }
@@ -434,7 +570,8 @@ const blankDay = () => ({ done: {}, extras: [], notes: {}, scores: {} });
 async function getDay(k) {
   if (days[k]) return days[k];
   const v = await loadKey('day-' + k);
-  days[k] = v && v.done ? { done: v.done || {}, extras: v.extras || [], notes: v.notes || {}, scores: v.scores || {} } : blankDay();
+  days[k] = v && v.done ? normDay(v) : blankDay();
+  flatCache['day-' + k] = flattenDay(days[k]);
   return days[k];
 }
 const dayOf = k => days[k] || blankDay();
@@ -443,9 +580,9 @@ function ensureDay(k) { if (!days[k]) days[k] = blankDay(); return days[k]; }
 /* "mains" = things done, where a task with branches counts once */
 function dayMains(d) {
   const out = [], seen = new Set();
-  Object.values(d.done).forEach(v => {
-    if (v.p) { if (seen.has(v.p)) return; seen.add(v.p); out.push({ a: v.a, t: v.pt || v.t }); }
-    else out.push({ a: v.a, t: v.t });
+  Object.entries(d.done).forEach(([id, v]) => {
+    if (v.p) { if (seen.has(v.p)) return; seen.add(v.p); out.push({ a: v.a, t: v.pt || v.t, id: v.p }); }
+    else out.push({ a: v.a, t: v.t, id });
   });
   d.extras.forEach(e => out.push({ a: e.a, t: e.t }));
   return out;
@@ -496,14 +633,14 @@ function toggleKid(areaId, itemId, kidId) {
 }
 function addExtra(areaId, text) {
   text = text.trim(); if (!text) return;
-  ensureDay(cur).extras.push({ id: uid(), a: areaId, t: text, kids: [] });
+  ensureDay(cur).extras.push({ id: uid(), a: areaId, t: text, c: nowU(), kids: [] });
   saveDay(cur); render();
 }
 
 /* ---------- render ---------- */
 function render() {
   if (!ready) { document.getElementById('main').innerHTML = '<div class="empty">Loading…</div>'; return; }
-  document.getElementById('dlabel').textContent = cur === keyOf(new Date()) ? 'Today · ' + fmtShort(cur) : fmtShort(cur);
+  document.getElementById('dlabel').textContent = cur === todayKey() ? 'Today · ' + fmtShort(cur) : fmtShort(cur);
   document.getElementById('editbtn').textContent = editMode ? '✅ Done editing' : '✏️ Edit areas';
   renderBanner(); renderTabs(); renderWeek();
   const main = document.getElementById('main');
@@ -635,13 +772,13 @@ function rangeKeys() {
   }
   return [cur];
 }
-function lastKeys(n) { const t = keyOf(new Date()); return Array.from({ length: n }, (_, i) => addDays(t, -(n - 1 - i))); }
+function lastKeys(n) { const t = todayKey(); return Array.from({ length: n }, (_, i) => addDays(t, -(n - 1 - i))); }
 const closer = (inner) => `<div class="overlay" data-act="closepanel"><div class="modal" data-stop>${inner}</div></div>`;
 async function renderCal() {
   const keys = monthKeys(cal.month);
   await Promise.all(keys.map(getDay));
   if (!cal) return;
-  const lead = parseKey(cal.month + '-01').getDay(), todayK = keyOf(new Date());
+  const lead = parseKey(cal.month + '-01').getDay(), todayK = todayKey();
   let cells = WD.map(x => `<div class="ch">${x[0]}</div>`).join('');
   for (let i = 0; i < lead; i++) cells += '<div></div>';
   let total = 0, active = 0;
@@ -675,8 +812,8 @@ async function buildSummary() {
       const lines = [];
       a.items.forEach(i => {
         const kids = kidsOf(i), dk = kids.filter(x => d.done[x.id]);
-        if (dk.length) lines.push({ t: d.done[dk[0].id].pt || i.text, kids: dk.map(x => d.done[x.id].t) });
-        else if (d.done[i.id]) lines.push({ t: d.done[i.id].t, kids: [] });
+        if (dk.length) lines.push({ t: i.text, kids: dk.map(x => x.text) });
+        else if (d.done[i.id]) lines.push({ t: i.text, kids: [] });
       });
       d.extras.filter(e => e.a === a.id).forEach(e => lines.push({ t: e.t, kids: (e.kids || []).map(x => x.t) }));
       if (lines.length || d.notes[a.id]) g(a.id).lines.push(...lines);
@@ -750,11 +887,12 @@ async function renderStats() {
   let total = 0, active = 0, best = { k: null, n: 0 };
   const byArea = {}, byThing = {}, wd = [0, 0, 0, 0, 0, 0, 0], pts = {}, sums = {};
   METRICS.forEach(m => { pts[m.k] = []; sums[m.k] = []; });
+  const itemById = {}; cfg.areas.forEach(a => a.items.forEach(i => { itemById[i.id] = i; kidsOf(i).forEach(k => { itemById[k.id] = i; }); }));
   keys.forEach((k, i) => {
     const d = days[k], ms = dayMains(d), c = ms.length;
     total += c; if (c) active++; if (c > best.n) best = { k, n: c };
     wd[parseKey(k).getDay()] += c;
-    ms.forEach(m => { byArea[m.a] = (byArea[m.a] || 0) + 1; const key = m.t.toLowerCase().trim(); (byThing[key] = byThing[key] || { t: m.t, n: 0 }).n++; });
+    ms.forEach(m => { byArea[m.a] = (byArea[m.a] || 0) + 1; const it = m.id && itemById[m.id]; const key = it ? 'id:' + m.id : 't:' + m.t.toLowerCase().trim(); (byThing[key] = byThing[key] || { t: it ? it.text : m.t, n: 0 }).n++; });
     METRICS.forEach(m => { const v = d.scores[m.k]; if (v) { pts[m.k].push({ i, v }); sums[m.k].push(v); } });
   });
   let streak = 0;
@@ -884,7 +1022,7 @@ document.addEventListener('click', async ev => {
   switch (act) {
     case 'prev': return go(addDays(cur, -1));
     case 'next': return go(addDays(cur, 1));
-    case 'today': return go(keyOf(new Date()));
+    case 'today': return go(todayKey());
     case 'goto': return go(id);
     case 'view': view = id; confirmDel = null; return render();
     case 'toggle': return toggleItem(aid, id);
@@ -902,7 +1040,7 @@ document.addEventListener('click', async ev => {
     case 'addxkid': {
       const inp = document.querySelector(`[data-add-xkid="${id}"]`), t = inp.value.trim(); if (!t) return;
       const e = ensureDay(cur).extras.find(x => x.id === id); if (!e) return;
-      (e.kids = e.kids || []).push({ id: uid(), t }); saveDay(cur); return render();
+      (e.kids = e.kids || []).push({ id: uid(), t, c: nowU() }); saveDay(cur); return render();
     }
     case 'delxkid': { const e = ensureDay(cur).extras.find(x => x.id === id); if (e) { e.kids = (e.kids || []).filter(k => k.id !== el.dataset.k); saveDay(cur); } return render(); }
     case 'edit': editMode = !editMode; confirmDel = null; return render();
@@ -938,16 +1076,18 @@ document.addEventListener('click', async ev => {
     case 'srange': st.range = Number(id); return renderStats();
     case 'copy': return copyText(sum.text || '');
     case 'openbk': closeAll(); bk = {}; return render();
-    case 'bkdownload': { const b = gatherAll(); downloadFile('my-day-backup-' + keyOf(new Date()) + '.json', JSON.stringify(b, null, 2)); bk.json = null; bk.msg = 'Backup downloaded (' + b.config.areas.length + ' areas, ' + Object.keys(b.days).length + ' days). If nothing downloaded, use “Copy as text”.'; return renderBackup(); }
+    case 'bkdownload': { const b = gatherAll(); downloadFile('my-day-backup-' + todayKey() + '.json', JSON.stringify(b, null, 2)); bk.json = null; bk.msg = 'Backup downloaded (' + b.config.areas.length + ' areas, ' + Object.keys(b.days).length + ' days). If nothing downloaded, use “Copy as text”.'; return renderBackup(); }
     case 'bkcopy': { const b = gatherAll(), json = JSON.stringify(b, null, 2); bk.json = json; bk.msg = 'Backup text (' + b.config.areas.length + ' areas, ' + Object.keys(b.days).length + ' days). Copy it into a note or file.'; await copyText(json); return renderBackup(); }
     case 'bkload': { const r = parseBackup(document.querySelector('[data-bkpaste]').value.trim()); if (r.err) { bk.err = r.err; bk.pending = null; } else { bk.err = null; bk.pending = r; } return renderBackup(); }
     case 'bkcancel': bk.pending = null; return renderBackup();
     case 'bkconfirm': {
       const p = bk.pending; if (!p) return;
-      cfg = p.config; saveCfg();
+      const oldT = cfg.t || {}; cfg = normCfg(p.config); cfg.t = Object.assign({}, cfg.t, oldT); saveCfg();
       Object.entries(p.days).forEach(([k, v]) => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== 'object') return;
-        days[k] = { done: v.done || {}, extras: v.extras || [], notes: v.notes || {}, scores: v.scores || {} }; saveDay(k);
+        const prev = lsGet('day-' + k); let oldDT = {};
+        if (prev) { const pd = normDay(prev); flatCache['day-' + k] = flattenDay(pd); oldDT = pd.t; }
+        days[k] = normDay(v); days[k].t = Object.assign({}, days[k].t, oldDT); saveDay(k);
       });
       view = 'all'; closeAll(); toast('Restored ✓'); return render();
     }
@@ -983,6 +1123,7 @@ document.addEventListener('click', async ev => {
 });
 document.addEventListener('change', ev => {
   const el = ev.target;
+  if (el.dataset && el.dataset.daystart !== undefined) { cfg.dayStart = Number(el.value) || 0; saveCfg(); cur = todayKey(); go(cur); return; }
   if (el.dataset && el.dataset.accent !== undefined) { applyTheme({ ...theme, accent: el.value }); saveTheme(); renderTheme(); return; }
   if (el.dataset && el.dataset.bkfile !== undefined && bk) {
     const f = el.files && el.files[0]; if (!f) return;
@@ -1023,8 +1164,9 @@ setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 60000
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (SB && session) { try { await withTimeout(sync(), 8000); } catch (e) {} }
   const saved = lsGet('config');
-  if (saved && Array.isArray(saved.areas)) { cfg = saved; if (cfg.theme) applyTheme(cfg.theme); }
-  else if (!cfg.areas.length) { cfg = { areas: DEFAULT_AREAS() }; saveCfg(); }
+  if (saved && Array.isArray(saved.areas)) { cfg = normCfg(saved); flatCache.config = flattenCfg(cfg); if (cfg.theme) applyTheme(cfg.theme); }
+  else if (!cfg.areas.length) { cfg = { areas: DEFAULT_AREAS(), seed: true }; saveCfg(true); }
+  cur = todayKey();
   ready = true;
   await go(cur);
 })();
