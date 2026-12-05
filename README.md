@@ -18,6 +18,12 @@ A calm daily tracker: areas, tasks with branches, a daily check-in (happiness, e
 - **Computer:** open it in Chrome/Edge → install icon in the address bar.
 - Tap **☁️ Sync**, create an account (email + password), and sign in with the same details on every device.
 
+## Streaks, encouragement, verse of the day, reminders
+- Big streak on top (gentle by default: one missed day doesn't reset it; switch to strict in ☰ More → Reminders & inspiration). Every task also has its own streak: tap its 🔥/× chip.
+- A kind message appears when you finish something; milestones get a special one.
+- A verse or hadith (with tashkeel) shows each day; add your own in the same panel.
+- Reminders: notifications work while the app is open/recently active; for a reminder that always rings, use "Add a daily reminder to my calendar".
+
 ## Notes
 - Local first: everything is saved on the device immediately and pushed to the cloud when online.
 - If two devices edit the same day while offline, the most recent save of that day wins.
