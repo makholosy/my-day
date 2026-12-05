@@ -1,6 +1,6 @@
 {
-  "name": "My Day",
-  "short_name": "My Day",
+  "name": "My Journal",
+  "short_name": "My Journal",
   "description": "A calm daily tracker for the things I do and how I feel.",
   "start_url": "./",
   "scope": "./",

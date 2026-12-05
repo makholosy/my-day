@@ -1,4 +1,6 @@
-# My Day
+# My Journal
+
+*Designed and built by Mohamed A. Mahmoud. © 2026. All rights reserved.*
 
 A calm daily tracker: areas, tasks with branches, a daily check-in (happiness, energy, anxiety…), calendar, stats, tidy-up, backup. Works offline, installs on a phone's home screen, and syncs between devices through a free Supabase database.
 

@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- My Journal — designed and built by Mohamed A. Mahmoud. © 2026 All rights reserved. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -6,12 +7,14 @@
 <meta name="theme-color" content="#eef3f1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="My Day">
+<meta name="apple-mobile-web-app-title" content="My Journal">
+<meta name="author" content="Mohamed A. Mahmoud">
+<meta name="copyright" content="© 2026 Mohamed A. Mahmoud. All rights reserved.">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>My Day Tracker</title>
+<title>My Journal</title>
 <style>
 :root{
   --bg:#eef3f1; --card:#fafcfb; --ink:#2c3e3b; --mute:#7b8d89; --line:#dde7e3;
@@ -23,7 +26,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:var(--fs,16px)/1.45 var(--ff,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
 input,textarea{font:inherit;color:inherit}
 .wrap{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
@@ -32,7 +35,7 @@ h1{font-size:20px;margin:0;letter-spacing:-.01em}
 .datebar{display:flex;align-items:center;gap:6px}
 .datebar .d{font-weight:600;min-width:150px;text-align:center}
 .ib{border:1px solid var(--line);background:var(--card);border-radius:10px;width:36px;height:36px;display:grid;place-items:center;font-size:18px}
-.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font-weight:600}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:calc(var(--r,16px)*.6);padding:8px 12px;font-weight:600}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn.small{padding:4px 9px;font-size:13px}
 .btn.danger{color:var(--danger)}
@@ -122,19 +125,26 @@ details.fold>summary{cursor:pointer;font-weight:700;padding:10px 0;color:var(--m
 @keyframes wob{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.15)}}
 @keyframes fall{to{transform:translateY(110vh) rotate(var(--r))}}
 @media (prefers-reduced-motion:reduce){.conf{display:none}.cheer,.cheer .hug{animation:none}}
+.credit{display:block!important;visibility:visible!important;opacity:1!important;text-align:center;font-size:12px;color:var(--mute);margin:18px 0 28px}
+.mini{padding:8px;font-size:12px;text-align:left;margin-bottom:6px;border:1px solid rgba(128,128,128,.25);line-height:1.35}
+.heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px;margin:6px 0}
+.hc,.heat i{width:100%;aspect-ratio:1;border-radius:4px;border:0;padding:0;display:block;min-width:0}
+.hc{background:var(--soft)}
+.hc.l1{background:var(--accent);opacity:.5}.hc.l2{background:var(--accent);opacity:.7}.hc.l3{background:var(--accent);opacity:.88}.hc.l4{background:var(--accent)}
+.hc.w{box-shadow:inset 0 0 0 2px var(--ink)}
 .progress{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
 .progress .t{display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px;gap:8px}
 .bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .25s}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r,16px);padding:var(--pad,12px);margin-bottom:12px;box-shadow:var(--shadow)}
 .card h2{font-size:16px;margin:0 0 6px;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
 .card h2 .cnt{margin-left:auto;font-size:12px;color:var(--mute);font-weight:600}
 .card h2 .chev{color:var(--mute);width:14px;font-size:12px}
 .card.folded h2{margin-bottom:0}
 .itemrow{display:flex;align-items:center;border-top:1px solid var(--line)}
 .itemrow:first-of-type{border-top:0}
-.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:10px 6px;border-radius:10px}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:10px 6px;border-radius:calc(var(--r,16px)*.6)}
 .itemrow .item{flex:1;min-width:0}
 .item:active{background:var(--soft)}
 .item.kid{padding:7px 6px 7px 34px}
@@ -232,7 +242,7 @@ input[type=color]{width:52px;height:38px;border:1px solid var(--line);border-rad
 <body>
 <div class="wrap">
   <header>
-    <h1>My Day</h1>
+    <h1>My Journal</h1>
     <div class="datebar">
       <button class="ib" data-act="prev" aria-label="Previous day">‹</button>
       <div class="d" id="dlabel"></div>
@@ -250,12 +260,23 @@ input[type=color]{width:52px;height:38px;border:1px solid var(--line);border-rad
   <div class="week" id="week"></div>
   <div id="main"></div>
   <div class="status" id="status" style="text-align:center;margin-top:8px"></div>
+  <div id="credit" class="credit"></div>
 </div>
 <div id="modal"></div>
 <div id="toast"></div>
 
 <script src="config.js"></script>
 <script>
+/* © 2026 Mohamed A. Mahmoud — My Journal. All rights reserved. */
+const OWNER = atob('TW9oYW1lZCBBLiBNYWhtb3Vk');
+const creditText = () => '📓 My Journal · made by ' + OWNER + ' · © 2026';
+function guardCredit() {
+  let el = document.getElementById('credit');
+  if (!el) { el = document.createElement('div'); el.id = 'credit'; (document.querySelector('.wrap') || document.body).appendChild(el); }
+  const hidden = el.getAttribute('style') || el.className !== 'credit' || el.hidden || !el.isConnected;
+  if (el.textContent !== creditText() || hidden) { el.removeAttribute('style'); el.className = 'credit'; el.hidden = false; el.textContent = creditText(); }
+}
+try { new MutationObserver(guardCredit).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true }); } catch (e) {}
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 9);
 const pad = n => String(n).padStart(2, '0');
@@ -333,6 +354,32 @@ function comfortLabel(r) {
   if (r < 7) return ['🙂 A bit faint', 'var(--mute)'];
   if (r <= 12) return ['😌 Comfortable', 'var(--accent)'];
   return ['😬 Harsh (very high contrast)', 'var(--mute)'];
+}
+const FONTS = { sans: ['Clean', 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'], serif: ['Book', 'Georgia,"Times New Roman",serif'], round: ['Soft', 'ui-rounded,"SF Pro Rounded",Nunito,Quicksand,system-ui,sans-serif'], hand: ['Handwritten', '"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",cursive'], mono: ['Typewriter', 'ui-monospace,"SF Mono",Menlo,Consolas,monospace'] };
+const LOOKS = [
+  { k: 'paperj', n: '📓 Paper journal', d: 'Cream page, book font, open layout', theme: 'paper', layout: 'journal', font: 'serif', fs: 17, r: 6, pad: 12 },
+  { k: 'soft', n: '🫧 Soft & playful', d: 'Rounded, pills, gentle green', theme: 'sage', layout: 'bubbles', font: 'round', fs: 16, r: 24, pad: 14 },
+  { k: 'night', n: '🌙 Night focus', d: 'Dim slate, calm cards', theme: 'dusk', layout: 'cards', font: 'sans', fs: 16, r: 14, pad: 12 },
+  { k: 'board', n: '🔲 Clean board', d: 'Two-column tiles, crisp', theme: 'ocean', layout: 'grid', font: 'sans', fs: 15, r: 12, pad: 10 },
+  { k: 'diary', n: '✍️ Handwritten diary', d: 'Warm and personal', theme: 'rose', layout: 'journal', font: 'hand', fs: 17, r: 10, pad: 14 },
+];
+function applyLook() {
+  const L = Object.assign({ font: 'sans', fs: 16, r: 16, pad: 12 }, ui.look), r = document.documentElement.style;
+  r.setProperty('--ff', (FONTS[L.font] || FONTS.sans)[1]); r.setProperty('--fs', L.fs + 'px'); r.setProperty('--r', L.r + 'px'); r.setProperty('--pad', L.pad + 'px');
+}
+function renderLook() {
+  const L = Object.assign({ font: 'sans', fs: 16, r: 16, pad: 12 }, ui.look);
+  const seg = (act, opts, cur) => `<div class="seg" style="flex-wrap:wrap">${opts.map(([v, l]) => `<button data-act="${act}" data-id="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const tile = o => { const T = THEMES[o.theme], p = T.fixed || T.light; return `<button class="sw" data-act="look" data-id="${o.k}"><div class="mini" style="background:${p.bg};color:${p.ink};font-family:${FONTS[o.font][1]};border-radius:${o.r}px"><b style="color:${p.accent}">● Journal</b><br>✓ Morning walk<br><span style="color:${p.mute}">📝 felt calm</span></div>${o.n}<br><span class="hint">${o.d}</span></button>`; };
+  let b = '<h3>🎨 Look studio</h3><div class="hint">Tap a sample to try it on your real page, then change anything below. Everything updates live.</div>';
+  b += '<h4>Samples</h4><div class="swatches" style="grid-template-columns:repeat(2,1fr)">' + LOOKS.map(tile).join('') + '</div>';
+  b += '<h4>Make it yours</h4><div class="hint">Font</div>' + seg('lookfont', Object.entries(FONTS).map(([k, v]) => [k, v[0]]), L.font);
+  b += '<div class="hint" style="margin-top:8px">Text size</div>' + seg('looksize', [[15, 'Small'], [16, 'Medium'], [18, 'Large'], [20, 'Extra large']], L.fs);
+  b += `<div class="hint" style="margin-top:8px">Roundness</div><input type="range" min="0" max="28" value="${L.r}" data-lookr style="width:100%">`;
+  b += '<div class="hint" style="margin-top:8px">Spacing</div>' + seg('lookpad', [[8, 'Compact'], [12, 'Cozy'], [18, 'Roomy']], L.pad);
+  b += '<div class="hint" style="margin-top:8px">Layout</div><div class="swatches">' + LAYOUTS.map(([k, n, d]) => `<button class="sw ${(ui.layout || 'cards') === k ? 'on' : ''}" data-act="layout" data-id="${k}">${n}<br><span class="hint">${d}</span></button>`).join('') + '</div>';
+  b += '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="opentheme">🎨 Colors…</button><button class="btn" data-act="lookreset">↺ Back to default</button></div>';
+  document.getElementById('modal').innerHTML = closer(b + '<div style="margin-top:14px"><button class="btn primary" data-act="closepanel" style="width:100%">Done</button></div>');
 }
 const LAYOUTS = [['cards', '🗂 Cards', 'Boxes per area'], ['journal', '📓 Journal', 'Open, like a page'], ['bubbles', '🫧 Bubbles', 'Tap-able pills'], ['grid', '🔲 Grid', 'Two columns']];
 function renderTheme() {
@@ -448,7 +495,7 @@ let days = {};            // key -> {done:{id:{t,a,p?,pt?}}, extras:[{id,a,t,kid
 let cur = todayKey();
 let view = 'all';
 let editMode = false;
-let sum = null, cal = null, st = null, td = null, bk = null, ac = null, th = null, mn = null, tk = null, rm = null, ar = null, ready = false, pendingRender = false;
+let sum = null, cal = null, st = null, td = null, bk = null, ac = null, th = null, mn = null, tk = null, rm = null, ar = null, lk = null, ready = false, pendingRender = false;
 let confirmDel = null;
 let openKids = {}, openXKid = {}, openEditKids = {}, openEditDays = {};
 let ui = Object.assign({ collapsed: {}, hideDone: false, checkinOpen: true, ignored: {} }, (function () { try { return JSON.parse(localStorage.getItem('mydaytracker:ui')) || {}; } catch (e) { return {}; } })());
@@ -811,11 +858,11 @@ function gatherAll() {
   const out = {};
   localDocKeys().forEach(k => { if (k.startsWith('day-')) { const v = lsGet(k); if (v && v.done) out[k.slice(4)] = v; } });
   Object.entries(days).forEach(([k, v]) => { if (dayMains(v).length || Object.keys(v.notes).length || Object.keys(v.scores).length) out[k] = v; });
-  return { app: 'mydaytracker', version: 1, exported: new Date().toISOString(), config: cfg, days: out };
+  return { app: 'mydaytracker', madeBy: OWNER, version: 1, exported: new Date().toISOString(), config: cfg, days: out };
 }
 function parseBackup(text) {
   let o; try { o = JSON.parse(text); } catch (e) { return { err: 'That doesn’t look like a backup.' }; }
-  if (!o || o.app !== 'mydaytracker' || !o.config || !Array.isArray(o.config.areas) || typeof o.days !== 'object') return { err: 'This isn’t a My Day backup.' };
+  if (!o || o.app !== 'mydaytracker' || !o.config || !Array.isArray(o.config.areas) || typeof o.days !== 'object') return { err: 'This isn’t a My Journal backup.' };
   return { config: o.config, days: o.days || {}, n: Object.keys(o.days || {}).length, date: o.exported };
 }
 function downloadFile(name, text) {
@@ -925,7 +972,7 @@ function render() {
   main.className = editMode ? '' : 'lay-' + (ui.layout || 'cards');
   if (!cfg.areas.length && !editMode) main.innerHTML = '<div class="empty">No areas yet. Tap “Edit areas” to create your first one.</div>';
   else main.innerHTML = (editMode ? '' : renderProgress() + (view === 'all' ? renderQuote() + renderCheckin() : '')) + renderCards() + (editMode && view === 'all' ? '<button class="btn" data-act="addarea">＋ Add an area</button>' : '');
-  if (sum) renderSummary(); else if (cal) renderCal(); else if (st) renderStats(); else if (td) renderTidy(); else if (bk) renderBackup(); else if (ac) renderAccount(); else if (th) renderTheme(); else if (ar) renderArchive(); else if (tk) renderTask(); else if (rm) renderRem(); else if (mn) renderMenu(); else document.getElementById('modal').innerHTML = '';
+  if (sum) renderSummary(); else if (cal) renderCal(); else if (st) renderStats(); else if (td) renderTidy(); else if (bk) renderBackup(); else if (ac) renderAccount(); else if (th) renderTheme(); else if (lk) renderLook(); else if (ar) renderArchive(); else if (tk) renderTask(); else if (rm) renderRem(); else if (mn) renderMenu(); else document.getElementById('modal').innerHTML = '';
 }
 function renderBanner() {
   let h = '';
@@ -1128,14 +1175,14 @@ function checkReminder() {
   const tk2 = todayKey(); if (r.last === tk2) return;
   r.last = tk2; saveUi();
   if (countOf(tk2) > 0) return;
-  showNote('My Day', reminderBody());
+  showNote('My Journal', reminderBody());
 }
 function downloadIcs() {
   const r = Object.assign({ time: '20:00' }, ui.remind), [h, m] = r.time.split(':').map(Number), d = new Date();
   const ds = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(h)}${pad(m)}00`, url = location.href.split('#')[0].split('?')[0];
   const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//My Day//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:myday-daily-reminder', 'DTSTAMP:' + stamp, 'DTSTART:' + ds, 'DURATION:PT10M', 'RRULE:FREQ=DAILY', 'SUMMARY:My Day — tracker', 'DESCRIPTION:Take a minute for your tracker: ' + url, 'URL:' + url, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:My Day', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'my-day-reminder.ics'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//My Journal//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:myday-daily-reminder', 'DTSTAMP:' + stamp, 'DTSTART:' + ds, 'DURATION:PT10M', 'RRULE:FREQ=DAILY', 'SUMMARY:My Journal', 'DESCRIPTION:Take a minute for your tracker: ' + url, 'URL:' + url, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:My Journal', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'my-journal-reminder.ics'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 function renderMenu() {
   const allFolded = cfg.areas.length && cfg.areas.every(a => ui.collapsed[a.id]) && !ui.checkinOpen;
@@ -1148,7 +1195,8 @@ function renderMenu() {
   b += row('openar', '🗄', 'Archive', nArch ? nArch + ' set aside — restore any time' : 'Topics you’ve set aside');
   b += row('cyclelay', '🧩', 'Layout: ' + (LAYOUTS.find(l => l[0] === (ui.layout || 'cards')) || LAYOUTS[0])[1], 'Tap to switch how the page looks');
   b += row('openrm', '🔔', 'Reminders & inspiration', 'Daily reminder, verse of the day, streak style');
-  b += row('opentheme', '🎨', 'Look & settings', 'Colors, when my day starts');
+  b += row('openlook', '✨', 'Look studio', 'Samples, fonts, size, roundness, layout');
+  b += row('opentheme', '🎨', 'Colors & settings', 'Colors, when my day starts');
   b += row('openac', '☁️', 'Sync', session ? 'Signed in as ' + esc(session.user.email || '') : (SB ? 'Sign in to use all your devices' : 'Not set up'));
   b += row('openbk', '💾', 'Backup & restore', 'Download or restore a copy');
   b += '<h4>View</h4>';
@@ -1282,8 +1330,8 @@ function spark(pts, n, bad) {
 }
 async function renderStats() {
   document.getElementById('modal').innerHTML = closer('<div class="empty">Crunching your days…</div>');
-  const n = st.range, keys = lastKeys(n);
-  await Promise.all(keys.map(getDay));
+  const n = st.range, keys = lastKeys(n), hkeys = lastKeys(105);
+  await Promise.all(hkeys.map(getDay));
   if (!st) return;
   let total = 0, active = 0, best = { k: null, n: 0 };
   const byArea = {}, byThing = {}, wd = [0, 0, 0, 0, 0, 0, 0], pts = {}, sums = {};
@@ -1299,12 +1347,22 @@ async function renderStats() {
   const wrote = [], touched = {};
   keys.forEach(k => {
     const d = days[k], ns = Object.entries(d.notes || {}).filter(([x, v]) => v && String(v).trim() && !x.startsWith('skip:'));
-    if (ns.length) wrote.push({ k, txt: ns.map(x => String(x[1]).trim()).join(' · ') });
+    if (ns.length) wrote.push({ k, txt: ns.map(x => String(x[1]).trim()).join(' · '), words: ns.reduce((c, x) => c + String(x[1]).trim().split(/\s+/).filter(Boolean).length, 0) });
     const ids = new Set(); Object.entries(d.done).forEach(([id, v]) => ids.add(v.p || id)); ns.forEach(([x]) => { if (itemById[x]) ids.add(x); });
     ids.forEach(id => { const it = itemById[id]; if (it) (touched[it.id] = touched[it.id] || { t: it.text, n: 0 }).n++; });
   });
   const returned = Object.values(touched).filter(x => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 8), maxR = returned.length ? returned[0].n : 1;
-  let journal = `<div class="tiles"><div class="tile"><b>${wrote.length}</b><span>days I wrote · of ${n}</span></div><div class="tile"><b>${Object.values(touched).filter(x => x.n >= 2).length}</b><span>topics I returned to</span></div></div>`;
+  const words = wrote.reduce((c, w) => c + w.words, 0), nReturned = Object.values(touched).filter(x => x.n >= 2).length, skq = streakOf(null);
+  const wroteOn = k => days[k] && Object.entries(days[k].notes || {}).some(([x, v]) => v && String(v).trim() && !x.startsWith('skip:'));
+  let journal = `<div class="tiles"><div class="tile"><b>${wrote.length}</b><span>days I wrote · of ${n}</span></div><div class="tile"><b>${words}</b><span>words written</span></div><div class="tile"><b>${nReturned}</b><span>topics I returned to</span></div><div class="tile"><b>${skq.cur}🔥</b><span>day streak · best ${skq.best}</span></div></div>`;
+  // heatmap of the last 15 weeks
+  const first = hkeys[0], lead = parseKey(first).getDay(), lvl = c => c >= 8 ? 4 : c >= 5 ? 3 : c >= 3 ? 2 : c >= 1 ? 1 : 0;
+  journal += '<h4>🗓 The last 15 weeks</h4><div class="heat">' + '<i></i>'.repeat(lead) + hkeys.map(k => { const c = countOf(k); return `<button class="hc l${lvl(c)} ${wroteOn(k) ? 'w' : ''}" data-act="calday" data-id="${k}" title="${esc(fmtShort(k))}: ${c} done${wroteOn(k) ? ' · wrote' : ''}"></button>`; }).join('') + '</div><div class="hint">Darker = more done · dot = I wrote that day · tap a day to open it</div>';
+  // this week vs last week
+  const w1 = lastKeys(7).reduce((c, k) => c + countOf(k), 0), w0 = lastKeys(14).slice(0, 7).reduce((c, k) => c + countOf(k), 0);
+  if (w1 || w0) journal += `<div class="insight">This week you did <b>${w1}</b> things${w0 ? ` vs <b>${w0}</b> last week ${w1 > w0 ? '📈' : w1 < w0 ? '🌱 (a quieter week is okay)' : '〰️'}` : ''}.</div>`;
+  const hap = hkeys.filter(k => days[k] && days[k].scores && days[k].scores.happy).sort((a, b) => days[b].scores.happy - days[a].scores.happy)[0];
+  if (hap) journal += `<div class="insight">😊 Your happiest logged day lately: <b>${esc(fmtShort(hap))}</b> (${days[hap].scores.happy}/10).</div>`;
   journal += '<h4>✍️ Days I wrote</h4>' + (wrote.length ? wrote.slice().reverse().slice(0, 6).map(w => `<div class="jrow"><b>${esc(fmtShort(w.k))}</b>${esc(w.txt.length > 110 ? w.txt.slice(0, 110) + '…' : w.txt)}</div>`).join('') : '<div class="hint">No notes in this period yet — tap ✎ beside any task to write.</div>');
   journal += '<h4>🔁 Topics I returned to</h4>' + (returned.length ? returned.map(t => `<div class="hb"><span class="l">${esc(t.t)}</span><div class="bar"><i style="width:${Math.round(t.n / maxR * 100)}%"></i></div><b>${t.n}d</b></div>`).join('') : '<div class="hint">Come back to the same thing on two or more days and it shows up here.</div>');
   const sk = streakOf(null);
@@ -1455,7 +1513,7 @@ async function copyText(t) {
 
 /* ---------- events ---------- */
 async function go(k) { cur = k; await getDay(k); render(); [-6, -5, -4, -3, -2, -1].forEach(n => getDay(addDays(k, n)).then(renderWeek)); }
-const closeAll = () => { sum = cal = st = td = bk = ac = th = mn = tk = rm = ar = null; };
+const closeAll = () => { sum = cal = st = td = bk = ac = th = mn = tk = rm = ar = lk = null; };
 document.addEventListener('click', async ev => {
   if (ev.target.closest('[data-stop]') && !ev.target.closest('[data-act]')) return;
   const el = ev.target.closest('[data-act]'); if (!el) return;
@@ -1518,6 +1576,10 @@ document.addEventListener('click', async ev => {
     case 'summary': closeAll(); sum = { range: 'day', from: addDays(cur, -6), to: cur }; return render();
     case 'opencal': closeAll(); cal = { month: cur.slice(0, 7) }; return render();
     case 'openstats': closeAll(); st = { range: 30 }; return render();
+    case 'openlook': closeAll(); lk = {}; return render();
+    case 'look': { const o = LOOKS.find(x => x.k === id); if (!o) return; ui.look = { font: o.font, fs: o.fs, r: o.r, pad: o.pad }; ui.layout = o.layout; saveUi(); applyLook(); applyTheme({ ...theme, preset: o.theme, accent: '', custom: {} }); saveTheme(); return render(); }
+    case 'lookfont': case 'looksize': case 'lookpad': { const key = act === 'lookfont' ? 'font' : act === 'looksize' ? 'fs' : 'pad'; ui.look = Object.assign({}, ui.look, { [key]: key === 'font' ? id : Number(id) }); saveUi(); applyLook(); return render(); }
+    case 'lookreset': ui.look = {}; ui.layout = 'cards'; saveUi(); applyLook(); return render();
     case 'skip': { const d = ensureDay(cur), key = 'skip:' + id; if (d.notes[key]) delete d.notes[key]; else { d.notes[key] = '1'; if (d.done[id]) delete d.done[id]; } saveDay(cur); return render(); }
     case 'archive': { const it = area && area.items.find(x => x.id === id); if (it) { it.arch = true; saveCfg(); toast('Archived — find it in More → Archive', 2800); } return render(); }
     case 'keep': ui.keepAt = ui.keepAt || {}; ui.keepAt[id] = skipsOf(id).size; saveUi(); return render();
@@ -1540,7 +1602,7 @@ document.addEventListener('click', async ev => {
       if (!ar) return; ui.myQuotes = (ui.myQuotes || []).concat([{ ar, ref }]); saveUi(); toast('Added ✓'); return render();
     }
     case 'delquote': ui.myQuotes = (ui.myQuotes || []).filter((_, n) => n !== Number(id)); ui.qpick = null; saveUi(); return render();
-    case 'remtest': if (await askNotify()) await showNote('My Day', reminderBody()); return;
+    case 'remtest': if (await askNotify()) await showNote('My Journal', reminderBody()); return;
     case 'remics': return downloadIcs();
     case 'opentidy': closeAll(); td = {}; return render();
     case 'closepanel': closeAll(); return render();
@@ -1553,7 +1615,7 @@ document.addEventListener('click', async ev => {
     case 'srange': st.range = Number(id); return renderStats();
     case 'copy': return copyText(sum.text || '');
     case 'openbk': closeAll(); bk = {}; return render();
-    case 'bkdownload': { const b = gatherAll(); downloadFile('my-day-backup-' + todayKey() + '.json', JSON.stringify(b, null, 2)); bk.json = null; bk.msg = 'Backup downloaded (' + b.config.areas.length + ' areas, ' + Object.keys(b.days).length + ' days). If nothing downloaded, use “Copy as text”.'; return renderBackup(); }
+    case 'bkdownload': { const b = gatherAll(); downloadFile('my-journal-backup-' + todayKey() + '.json', JSON.stringify(b, null, 2)); bk.json = null; bk.msg = 'Backup downloaded (' + b.config.areas.length + ' areas, ' + Object.keys(b.days).length + ' days). If nothing downloaded, use “Copy as text”.'; return renderBackup(); }
     case 'bkcopy': { const b = gatherAll(), json = JSON.stringify(b, null, 2); bk.json = json; bk.msg = 'Backup text (' + b.config.areas.length + ' areas, ' + Object.keys(b.days).length + ' days). Copy it into a note or file.'; await copyText(json); return renderBackup(); }
     case 'bkload': { const r = parseBackup(document.querySelector('[data-bkpaste]').value.trim()); if (r.err) { bk.err = r.err; bk.pending = null; } else { bk.err = null; bk.pending = r; } return renderBackup(); }
     case 'bkcancel': bk.pending = null; return renderBackup();
@@ -1638,6 +1700,7 @@ document.addEventListener('keydown', ev => {
 });
 document.addEventListener('input', ev => {
   const t = ev.target;
+  if (t.dataset && t.dataset.lookr !== undefined) { ui.look = Object.assign({}, ui.look, { r: Number(t.value) }); applyLook(); saveUi(); return; }
   if (t.dataset && t.dataset.accent !== undefined) { applyTheme({ ...theme, accent: t.value }); return; }
   if (t.dataset && t.dataset.ccol !== undefined) { applyTheme({ ...theme, custom: { ...theme.custom, [t.dataset.ccol]: t.value } }); return; }
   if (!t.dataset || t.dataset.note === undefined) return;
@@ -1651,6 +1714,7 @@ setInterval(checkReminder, 60000);
 window.addEventListener('online', () => sync());
 setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 60000);
 (async function init() {
+  applyLook(); guardCredit();
   render();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (SB && session) { try { await withTimeout(sync(), 8000); } catch (e) {} }
