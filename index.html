@@ -142,6 +142,12 @@ h1{font-size:20px;margin:0;letter-spacing:-.01em}
 .sparkrow .sh{display:flex;justify-content:space-between;font-size:14px}
 .tidyrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .tidyrow .tx{flex:1;min-width:0}
+/* theme picker */
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sw{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px;font-weight:600;font-size:13px;text-align:center}
+.sw i{display:block;height:34px;border-radius:8px;margin-bottom:6px;border:1px solid var(--line)}
+.sw.on{border-color:var(--accent)}
+input[type=color]{width:52px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:2px}
 </style>
 </head>
 <body>
@@ -161,6 +167,7 @@ h1{font-size:20px;margin:0;letter-spacing:-.01em}
     <button class="btn" data-act="openstats">📊 Stats</button>
     <button class="btn" data-act="opentidy">🧹 Tidy</button>
     <button class="btn" data-act="openbk">💾 Backup</button>
+    <button class="btn" data-act="opentheme">🎨 Theme</button>
     <button class="btn" data-act="openac" id="syncbtn">☁️ Sync</button>
     <button class="btn" data-act="today">Today</button>
     <span class="spacer"></span>
@@ -186,6 +193,45 @@ const fmtLong = k => parseKey(k).toLocaleDateString(undefined, { weekday: 'long'
 const fmtShort = k => parseKey(k).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+/* ---------- themes ---------- */
+const P = (bg, card, ink, mute, line, accent, soft, danger) => ({ bg, card, ink, mute, line, accent, soft, danger });
+const THEMES = {
+  sage:     { name: 'Sage',     light: P('#eef3f1', '#fafcfb', '#2c3e3b', '#7b8d89', '#dde7e3', '#5b9a8b', '#e0eeea', '#b9776e'), dark: P('#182123', '#1f2b2d', '#e2ece9', '#8da39f', '#2b3b3d', '#7bbfae', '#223735', '#d99088') },
+  ocean:    { name: 'Ocean',    light: P('#edf3f8', '#fbfdff', '#26394a', '#77899a', '#dbe6ef', '#4f8fb8', '#dcebf5', '#b97a7a'), dark: P('#151e27', '#1c2833', '#e1eaf2', '#8ea3b6', '#2a3a49', '#7db6dc', '#213445', '#d99090') },
+  lavender: { name: 'Lavender', light: P('#f2f0f8', '#fcfbff', '#38334d', '#8a85a0', '#e4e0f0', '#8473b8', '#e8e3f5', '#b97a85'), dark: P('#1b1a26', '#242233', '#e8e5f2', '#9c97b3', '#322f45', '#a99be0', '#2d2943', '#d99099') },
+  rose:     { name: 'Rose',     light: P('#f8f0ef', '#fffcfb', '#4a3436', '#9a8284', '#eddcdb', '#c08083', '#f5e3e2', '#b9776e'), dark: P('#251a1c', '#2e2123', '#f0e4e4', '#b39b9d', '#40302f', '#dba0a3', '#3a2a2c', '#e09a90') },
+  sand:     { name: 'Sand',     light: P('#f4f0e8', '#fdfbf7', '#3d3629', '#8f8672', '#e6dfd0', '#a78b5a', '#efe6d3', '#b9776e'), dark: P('#1f1c17', '#28241d', '#ece6d8', '#a39a86', '#3a352b', '#d0b27c', '#332d21', '#d99088') },
+  slate:    { name: 'Slate',    light: P('#eff1f3', '#fbfbfc', '#2a2f36', '#7b838d', '#dfe3e8', '#5f7189', '#e2e7ee', '#b9776e'), dark: P('#16181b', '#1e2125', '#e6e8eb', '#9199a3', '#2c3138', '#8da2bd', '#252c36', '#d99088') },
+};
+let theme = { preset: 'sage', mode: 'auto', accent: '' };
+const sysDark = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+const isDark = () => theme.mode === 'dark' || (theme.mode === 'auto' && sysDark());
+function inkFor(hex) { const n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? '#10251f' : '#ffffff'; }
+function applyTheme(t) {
+  theme = Object.assign({ preset: 'sage', mode: 'auto', accent: '' }, t || {});
+  if (!THEMES[theme.preset]) theme.preset = 'sage';
+  const dark = isDark(), T = THEMES[theme.preset], p = Object.assign({}, dark ? T.dark : T.light);
+  if (/^#[0-9a-f]{6}$/i.test(theme.accent)) { p.accent = theme.accent; p.soft = 'color-mix(in srgb, ' + theme.accent + ' ' + (dark ? 24 : 16) + '%, ' + p.card + ')'; }
+  const r = document.documentElement.style;
+  Object.entries({ bg: '--bg', card: '--card', ink: '--ink', mute: '--mute', line: '--line', accent: '--accent', soft: '--soft', danger: '--danger' }).forEach(([k, v]) => r.setProperty(v, p[k]));
+  r.setProperty('--accent-ink', inkFor(p.accent));
+  r.setProperty('--shadow', dark ? 'none' : '0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)');
+  r.colorScheme = dark ? 'dark' : 'light';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', p.bg);
+  try { localStorage.setItem('mydaytracker:themecache', JSON.stringify(theme)); } catch (e) {}
+}
+try { applyTheme(JSON.parse(localStorage.getItem('mydaytracker:themecache'))); } catch (e) { applyTheme(); }
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (theme.mode === 'auto') applyTheme(theme); }); } catch (e) {}
+function saveTheme() { cfg.theme = { preset: theme.preset, mode: theme.mode, accent: theme.accent }; saveCfg(); }
+function renderTheme() {
+  const dark = isDark(), T = THEMES[theme.preset], cur = theme.accent || (dark ? T.dark : T.light).accent;
+  let body = '<h3>🎨 Theme</h3><h4>Color palette</h4><div class="swatches">' + Object.entries(THEMES).map(([k, t]) => { const c = dark ? t.dark : t.light; return `<button class="sw ${theme.preset === k ? 'on' : ''}" data-act="preset" data-id="${k}"><i style="background:linear-gradient(135deg,${c.bg} 50%,${c.accent} 50%)"></i>${t.name}</button>`; }).join('') + '</div>';
+  body += `<h4>Light or dark</h4><div class="seg">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([m, l]) => `<button data-act="tmode" data-id="${m}" class="${theme.mode === m ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  body += `<h4>Your own accent color</h4><div style="display:flex;align-items:center;gap:10px"><input type="color" data-accent value="${esc(cur)}"><span class="hint" style="flex:1">Pick any color for buttons, ticks and highlights.</span>${theme.accent ? '<button class="btn small" data-act="accentreset">Reset</button>' : ''}</div>`;
+  body += '<div class="hint" style="margin-top:12px">Your theme is saved with your account, so it follows you to your other devices.</div>';
+  document.getElementById('modal').innerHTML = closer(body + '<div style="margin-top:16px"><button class="btn primary" data-act="closepanel" style="width:100%">Done</button></div>');
+}
+
 const METRICS = [
   { k: 'happy', name: 'Happiness', hint: '1 = very low · 10 = great', emo: ['😭', '😢', '😞', '😕', '😐', '🙂', '😊', '😄', '😁', '🤩'] },
   { k: 'energy', name: 'Energy', hint: '1 = drained · 10 = full of energy', emo: ['😵', '😴', '🥱', '😪', '😐', '🙂', '💪', '⚡', '🔥', '🚀'] },
@@ -208,7 +254,7 @@ let days = {};            // key -> {done:{id:{t,a,p?,pt?}}, extras:[{id,a,t,kid
 let cur = keyOf(new Date());
 let view = 'all';
 let editMode = false;
-let sum = null, cal = null, st = null, td = null, bk = null, ac = null, ready = false, pendingRender = false;
+let sum = null, cal = null, st = null, td = null, bk = null, ac = null, th = null, ready = false, pendingRender = false;
 let confirmDel = null;
 let openKids = {}, openXKid = {}, openEditKids = {};
 let ui = Object.assign({ collapsed: {}, hideDone: false, checkinOpen: true, ignored: {} }, (function () { try { return JSON.parse(localStorage.getItem('mydaytracker:ui')) || {}; } catch (e) { return {}; } })());
@@ -264,7 +310,7 @@ async function rest(path, opts = {}) {
   return opts.method === 'POST' ? null : r.json();
 }
 function applyRemote(key, data) {
-  if (key === 'config' && Array.isArray(data.areas)) cfg = data;
+  if (key === 'config' && Array.isArray(data.areas)) { cfg = data; applyTheme(cfg.theme); }
   else if (key.startsWith('day-')) { const k = key.slice(4); days[k] = { done: data.done || {}, extras: data.extras || [], notes: data.notes || {}, scores: data.scores || {}, _u: data._u }; }
 }
 async function sync() {
@@ -463,7 +509,7 @@ function render() {
   const main = document.getElementById('main');
   if (!cfg.areas.length && !editMode) main.innerHTML = '<div class="empty">No areas yet. Tap “Edit areas” to create your first one.</div>';
   else main.innerHTML = (editMode ? '' : renderProgress() + renderTools() + (view === 'all' ? renderCheckin() : '')) + renderCards() + (editMode && view === 'all' ? '<button class="btn" data-act="addarea">＋ Add an area</button>' : '');
-  if (sum) renderSummary(); else if (cal) renderCal(); else if (st) renderStats(); else if (td) renderTidy(); else if (bk) renderBackup(); else if (ac) renderAccount(); else document.getElementById('modal').innerHTML = '';
+  if (sum) renderSummary(); else if (cal) renderCal(); else if (st) renderStats(); else if (td) renderTidy(); else if (bk) renderBackup(); else if (ac) renderAccount(); else if (th) renderTheme(); else document.getElementById('modal').innerHTML = '';
 }
 function renderBanner() {
   document.getElementById('banner').innerHTML = (SB && !session)
@@ -828,7 +874,7 @@ async function copyText(t) {
 
 /* ---------- events ---------- */
 async function go(k) { cur = k; await getDay(k); render(); [-6, -5, -4, -3, -2, -1].forEach(n => getDay(addDays(k, n)).then(renderWeek)); }
-const closeAll = () => { sum = cal = st = td = bk = ac = null; };
+const closeAll = () => { sum = cal = st = td = bk = ac = th = null; };
 document.addEventListener('click', async ev => {
   if (ev.target.closest('[data-stop]') && !ev.target.closest('[data-act]')) return;
   const el = ev.target.closest('[data-act]'); if (!el) return;
@@ -905,6 +951,10 @@ document.addEventListener('click', async ev => {
       });
       view = 'all'; closeAll(); toast('Restored ✓'); return render();
     }
+    case 'opentheme': closeAll(); th = {}; return render();
+    case 'preset': applyTheme({ ...theme, preset: id, accent: '' }); saveTheme(); return renderTheme();
+    case 'tmode': applyTheme({ ...theme, mode: id }); saveTheme(); return renderTheme();
+    case 'accentreset': applyTheme({ ...theme, accent: '' }); saveTheme(); return renderTheme();
     case 'openac': closeAll(); ac = {}; diagOut = null; return render();
     case 'diag': diagOut = ['Testing…']; renderAccount(); diagOut = await diagnose(); return renderAccount();
     case 'syncnow': setStatus('Syncing…'); await sync(); return renderAccount();
@@ -933,6 +983,7 @@ document.addEventListener('click', async ev => {
 });
 document.addEventListener('change', ev => {
   const el = ev.target;
+  if (el.dataset && el.dataset.accent !== undefined) { applyTheme({ ...theme, accent: el.value }); saveTheme(); renderTheme(); return; }
   if (el.dataset && el.dataset.bkfile !== undefined && bk) {
     const f = el.files && el.files[0]; if (!f) return;
     f.text().then(t => { const r = parseBackup(t); if (r.err) { bk.err = r.err; bk.pending = null; } else { bk.err = null; bk.pending = r; } renderBackup(); });
@@ -956,7 +1007,9 @@ document.addEventListener('keydown', ev => {
   if (t.dataset.addXkid) q(`[data-act="addxkid"][data-id="${t.dataset.addXkid}"]`).click();
 });
 document.addEventListener('input', ev => {
-  const t = ev.target; if (!t.dataset || t.dataset.note === undefined) return;
+  const t = ev.target;
+  if (t.dataset && t.dataset.accent !== undefined) { applyTheme({ ...theme, accent: t.value }); return; }
+  if (!t.dataset || t.dataset.note === undefined) return;
   const d = ensureDay(cur); d.notes[t.dataset.note] = t.value; saveDay(cur);
 });
 
@@ -970,7 +1023,7 @@ setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 60000
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (SB && session) { try { await withTimeout(sync(), 8000); } catch (e) {} }
   const saved = lsGet('config');
-  if (saved && Array.isArray(saved.areas)) cfg = saved;
+  if (saved && Array.isArray(saved.areas)) { cfg = saved; if (cfg.theme) applyTheme(cfg.theme); }
   else if (!cfg.areas.length) { cfg = { areas: DEFAULT_AREAS() }; saveCfg(); }
   ready = true;
   await go(cur);
