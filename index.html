@@ -223,7 +223,7 @@ const SBC = window.MYDAY_CONFIG || {};
 const SB = SBC.supabaseUrl && SBC.supabaseKey ? { url: SBC.supabaseUrl.replace(/\/+$/, ''), key: SBC.supabaseKey } : null;
 let session = lsGet('session');
 let dirty = new Set(lsGet('dirty') || []);
-let syncing = false, pushTimer = null;
+let syncing = false, pushTimer = null, lastErr = '', diagOut = null;
 const saveDirty = () => lsSet('dirty', [...dirty]);
 function setStatus(t) { document.getElementById('status').textContent = t || ''; }
 async function loadKey(k) { return lsGet(k); }
@@ -260,7 +260,7 @@ async function ensureToken() {
 async function rest(path, opts = {}) {
   const t = await ensureToken();
   const r = await fetch(SB.url + '/rest/v1/' + path, { ...opts, headers: { apikey: SB.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
-  if (!r.ok) { const e = new Error('Sync error ' + r.status); e.status = r.status; throw e; }
+  if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.message || j.msg || j.hint || ''; } catch (x) {} const e = new Error('HTTP ' + r.status + (m ? ': ' + m : '')); e.status = r.status; throw e; }
   return opts.method === 'POST' ? null : r.json();
 }
 function applyRemote(key, data) {
@@ -280,6 +280,7 @@ async function sync() {
       const q = 'tracker_docs?select=key,data,updated_at&order=updated_at.asc&limit=1000' + (since ? '&updated_at=gte.' + encodeURIComponent(since) : '');
       const rows = await rest(q);
       rows.forEach(r => {
+        if (r.key !== 'config' && !String(r.key).startsWith('day-')) return;
         seen.add(r.key);
         const loc = lsGet(r.key), ru = (r.data && r.data._u) || 0, lu = (loc && loc._u) || 0;
         if (!loc || ru > lu || (first && r.key === 'config')) { lsSet(r.key, r.data); applyRemote(r.key, r.data); changed = true; dirty.delete(r.key); }
@@ -297,10 +298,12 @@ async function sync() {
     if (body.length) await rest('tracker_docs?on_conflict=user_id,key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(body) });
     keys.forEach(k => { const v = lsGet(k); if (!v || pushed[k] === undefined || v._u === pushed[k]) dirty.delete(k); });
     saveDirty();
+    lastErr = '';
     setStatus('Synced ✓ ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     if (changed && ready) { const ae = document.activeElement; if (ae && /INPUT|TEXTAREA/.test(ae.tagName)) pendingRender = true; else render(); }
   } catch (e) {
-    setStatus(session ? 'Couldn’t sync right now — will retry' : '');
+    lastErr = (e && e.message) || String(e);
+    setStatus(session ? 'Couldn’t sync: ' + lastErr : '');
   } finally { syncing = false; }
 }
 async function accountAction(mode, email, pw) {
@@ -311,6 +314,22 @@ async function accountAction(mode, email, pw) {
   setSession(j); lsSet('owner', j.user.id);
   return 'ok';
 }
+async function diagnose() {
+  const out = [];
+  const step = async (name, fn) => { try { const r = await fn(); out.push('✓ ' + name + (r ? ' — ' + r : '')); return true; } catch (e) { out.push('✗ ' + name + ' — ' + ((e && e.message) || e)); return false; } };
+  if (!SB) return ['✗ No Supabase URL/key in config.js'];
+  await step('Reach Supabase', async () => {
+    const r = await fetch(SB.url + '/auth/v1/settings', { headers: { apikey: SB.key } });
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' (check the URL and key)');
+    const j = await r.json();
+    return 'sign-ups ' + (j.disable_signup ? 'OFF' : 'on') + ', email confirmation ' + (j.mailer_autoconfirm ? 'off' : 'ON');
+  });
+  if (!session) { out.push('• Not signed in on this device yet'); return out; }
+  if (!await step('Signed in', async () => { await ensureToken(); return session.user.email; })) return out;
+  await step('Read the table', async () => { const rows = await rest('tracker_docs?select=key&limit=5'); return rows.length + ' rows visible'; });
+  await step('Write to the table', async () => { await rest('tracker_docs?on_conflict=user_id,key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ user_id: session.user.id, key: '_ping', data: { _u: Date.now() } }]) }); });
+  return out;
+}
 function signOut() { session = null; lsSet('session', null); setStatus(''); renderBanner(); }
 function renderAccount() {
   let body = '<h3>☁️ Sync</h3>';
@@ -318,15 +337,18 @@ function renderAccount() {
   else if (session) {
     body += `<div class="insight">Signed in as <b>${esc(session.user.email || '')}</b>. Your areas and days sync automatically in the background.</div>
       <div class="status" id="acstatus" style="margin:8px 0">${esc(document.getElementById('status').textContent || '')}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="syncnow">Sync now</button><button class="btn" data-act="signout">Sign out</button></div>
+      ${lastErr ? `<div class="insight" style="color:var(--danger)">Last problem: ${esc(lastErr)}</div>` : ''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="syncnow">Sync now</button><button class="btn" data-act="diag">Test connection</button><button class="btn" data-act="signout">Sign out</button></div>
       <div class="hint" style="margin-top:10px">Sign in with the same email and password on your other devices. Everything works offline and syncs when you’re back online.</div>`;
   } else {
     body += `<div class="hint">Use the same email and password on every device.</div>
       <input class="note" type="email" data-acemail placeholder="Email" autocomplete="email" style="min-height:0">
       <input class="note" type="password" data-acpw placeholder="Password (6+ characters)" autocomplete="current-password" style="min-height:0">
-      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" data-act="acin" style="flex:1">Sign in</button><button class="btn" data-act="acup" style="flex:1">Create account</button></div>`;
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" data-act="acin" style="flex:1">Sign in</button><button class="btn" data-act="acup" style="flex:1">Create account</button></div>
+      <div style="margin-top:8px"><button class="btn small" data-act="diag">Test connection</button></div>`;
     if (ac && ac.msg) body += `<div class="insight">${esc(ac.msg)}</div>`;
   }
+  if (diagOut) body += '<pre style="white-space:pre-wrap;font-size:13px;background:var(--bg);border-radius:10px;padding:10px;margin-top:10px">' + esc(diagOut.join('\n')) + '</pre>';
   document.getElementById('modal').innerHTML = closer(body + '<div style="margin-top:16px"><button class="btn" data-act="closepanel" style="width:100%">Close</button></div>');
 }
 
@@ -883,7 +905,8 @@ document.addEventListener('click', async ev => {
       });
       view = 'all'; closeAll(); toast('Restored ✓'); return render();
     }
-    case 'openac': closeAll(); ac = {}; return render();
+    case 'openac': closeAll(); ac = {}; diagOut = null; return render();
+    case 'diag': diagOut = ['Testing…']; renderAccount(); diagOut = await diagnose(); return renderAccount();
     case 'syncnow': setStatus('Syncing…'); await sync(); return renderAccount();
     case 'signout': signOut(); return renderAccount();
     case 'acin': case 'acup': {
@@ -894,7 +917,7 @@ document.addEventListener('click', async ev => {
         const res = await accountAction(act === 'acup' ? 'up' : 'in', email, pw);
         if (res === 'confirm') { ac.msg = 'Almost there: check your email and tap the confirmation link, then come back and tap Sign in.'; return renderAccount(); }
         await sync(); ready = true; if (!cfg.areas.length) { const sv = lsGet('config'); cfg = sv && sv.areas ? sv : { areas: DEFAULT_AREAS() }; saveCfg(); }
-        closeAll(); render(); toast('Signed in ✓');
+        closeAll(); render(); toast(lastErr ? 'Signed in, but syncing failed. Open ☁️ Sync → Test connection' : 'Signed in ✓');
       } catch (e) { ac.msg = e.message || 'Something went wrong.'; renderAccount(); }
       return;
     }
