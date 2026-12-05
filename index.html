@@ -196,6 +196,15 @@ const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /* ---------- themes ---------- */
 const P = (bg, card, ink, mute, line, accent, soft, danger) => ({ bg, card, ink, mute, line, accent, soft, danger });
 const THEMES = {
+  /* mid-tone palettes: tuned so text is comfortable (about 8-10:1), not harsh */
+  paper:    { name: 'Paper',    note: 'warm, like a book page', fixed: P('#efe6d2', '#f7f0e0', '#4a4033', '#85796a', '#ded2b8', '#8a6d3b', '#e8dcc0', '#b0685c') },
+  mist:     { name: 'Mist',     note: 'soft grey-blue',          fixed: P('#dde4e8', '#e8eef1', '#2f3b42', '#66767f', '#c9d3d9', '#47788f', '#d3e0e6', '#b0685c') },
+  moss:     { name: 'Moss',     note: 'gentle green',            fixed: P('#dbe4d6', '#e6eee1', '#2f3b2c', '#667762', '#c8d4c1', '#55804f', '#d0e0c9', '#b0685c') },
+  dusk:     { name: 'Dusk',     note: 'dim slate, not black',    fixed: P('#2b3139', '#343b45', '#d3d9e0', '#98a2ae', '#444d59', '#86b3d1', '#2f4252', '#d99088') },
+  twilight: { name: 'Twilight', note: 'muted purple',            fixed: P('#2a2833', '#33303f', '#d8d5e2', '#9a96ad', '#433f52', '#a89bd6', '#3a3556', '#d99099') },
+  cocoa:    { name: 'Cocoa',    note: 'warm and dim',            fixed: P('#2e2825', '#38312d', '#e0d6cb', '#a39689', '#4a413b', '#d2a679', '#4a3b2c', '#d99088') },
+  forest:   { name: 'Forest',   note: 'deep green, dim',         fixed: P('#232b27', '#2c3530', '#d3ddd6', '#92a39a', '#3b4741', '#7fbf9f', '#27403a', '#d99088') },
+  /* light + dark pairs (follow your device or your choice) */
   sage:     { name: 'Sage',     light: P('#eef3f1', '#fafcfb', '#2c3e3b', '#7b8d89', '#dde7e3', '#5b9a8b', '#e0eeea', '#b9776e'), dark: P('#182123', '#1f2b2d', '#e2ece9', '#8da39f', '#2b3b3d', '#7bbfae', '#223735', '#d99088') },
   ocean:    { name: 'Ocean',    light: P('#edf3f8', '#fbfdff', '#26394a', '#77899a', '#dbe6ef', '#4f8fb8', '#dcebf5', '#b97a7a'), dark: P('#151e27', '#1c2833', '#e1eaf2', '#8ea3b6', '#2a3a49', '#7db6dc', '#213445', '#d99090') },
   lavender: { name: 'Lavender', light: P('#f2f0f8', '#fcfbff', '#38334d', '#8a85a0', '#e4e0f0', '#8473b8', '#e8e3f5', '#b97a85'), dark: P('#1b1a26', '#242233', '#e8e5f2', '#9c97b3', '#322f45', '#a99be0', '#2d2943', '#d99099') },
@@ -203,33 +212,70 @@ const THEMES = {
   sand:     { name: 'Sand',     light: P('#f4f0e8', '#fdfbf7', '#3d3629', '#8f8672', '#e6dfd0', '#a78b5a', '#efe6d3', '#b9776e'), dark: P('#1f1c17', '#28241d', '#ece6d8', '#a39a86', '#3a352b', '#d0b27c', '#332d21', '#d99088') },
   slate:    { name: 'Slate',    light: P('#eff1f3', '#fbfbfc', '#2a2f36', '#7b838d', '#dfe3e8', '#5f7189', '#e2e7ee', '#b9776e'), dark: P('#16181b', '#1e2125', '#e6e8eb', '#9199a3', '#2c3138', '#8da2bd', '#252c36', '#d99088') },
 };
-let theme = { preset: 'sage', mode: 'auto', accent: '' };
+let theme = { preset: 'sage', mode: 'auto', accent: '', custom: {} };
+const HEX = /^#[0-9a-f]{6}$/i;
 const sysDark = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
 const isDark = () => theme.mode === 'dark' || (theme.mode === 'auto' && sysDark());
-function inkFor(hex) { const n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? '#10251f' : '#ffffff'; }
+const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const toHex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mixHex = (a, b, t) => { const x = rgb(a), y = rgb(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };   // t=0 → a, t=1 → b
+const lum = h => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; const [r, g, b] = rgb(h).map(f); return .2126 * r + .7152 * g + .0722 * b; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const inkFor = h => (lum(h) > 0.3 ? '#10251f' : '#ffffff');
+let palette = null;
 function applyTheme(t) {
-  theme = Object.assign({ preset: 'sage', mode: 'auto', accent: '' }, t || {});
+  theme = Object.assign({ preset: 'sage', mode: 'auto', accent: '', custom: {} }, t || {});
   if (!THEMES[theme.preset]) theme.preset = 'sage';
-  const dark = isDark(), T = THEMES[theme.preset], p = Object.assign({}, dark ? T.dark : T.light);
-  if (/^#[0-9a-f]{6}$/i.test(theme.accent)) { p.accent = theme.accent; p.soft = 'color-mix(in srgb, ' + theme.accent + ' ' + (dark ? 24 : 16) + '%, ' + p.card + ')'; }
+  theme.custom = theme.custom || {};
+  const T = THEMES[theme.preset];
+  const p = Object.assign({}, T.fixed ? T.fixed : (isDark() ? T.dark : T.light));
+  const c = theme.custom;
+  ['bg', 'card', 'ink'].forEach(k => { if (HEX.test(c[k] || '')) p[k] = c[k]; });
+  if (HEX.test(c.ink || '') || HEX.test(c.bg || '') || HEX.test(c.card || '')) { p.mute = mixHex(p.ink, p.bg, .42); p.line = mixHex(p.bg, p.ink, .13); }
+  if (HEX.test(theme.accent || '')) p.accent = theme.accent;
+  if (HEX.test(theme.accent || '') || HEX.test(c.card || '') || HEX.test(c.bg || '')) p.soft = mixHex(p.card, p.accent, .2);
+  const dark = lum(p.bg) < 0.3;
   const r = document.documentElement.style;
   Object.entries({ bg: '--bg', card: '--card', ink: '--ink', mute: '--mute', line: '--line', accent: '--accent', soft: '--soft', danger: '--danger' }).forEach(([k, v]) => r.setProperty(v, p[k]));
   r.setProperty('--accent-ink', inkFor(p.accent));
   r.setProperty('--shadow', dark ? 'none' : '0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)');
   r.colorScheme = dark ? 'dark' : 'light';
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', p.bg);
+  palette = p;
   try { localStorage.setItem('mydaytracker:themecache', JSON.stringify(theme)); } catch (e) {}
+  return p;
 }
 try { applyTheme(JSON.parse(localStorage.getItem('mydaytracker:themecache'))); } catch (e) { applyTheme(); }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (theme.mode === 'auto') applyTheme(theme); }); } catch (e) {}
-function saveTheme() { cfg.theme = { preset: theme.preset, mode: theme.mode, accent: theme.accent }; saveCfg(); }
+function saveTheme() { cfg.theme = { preset: theme.preset, mode: theme.mode, accent: theme.accent, custom: theme.custom }; saveCfg(); }
+// nudge the text color until it's comfortable (about 9:1): softer if too harsh, stronger if too faint
+function comfortInk(bg, ink) {
+  let r = contrast(ink, bg);
+  if (r > 10.5) { for (let t = .02; t <= 1; t += .02) { const c = mixHex(ink, bg, t); if (contrast(c, bg) <= 9.5) return c; } }
+  if (r < 6.5) { const far = lum(bg) > .3 ? '#000000' : '#ffffff'; for (let t = .02; t <= 1; t += .02) { const c = mixHex(ink, far, t); if (contrast(c, bg) >= 8) return c; } }
+  return ink;
+}
+function comfortLabel(r) {
+  if (r < 4.5) return ['😣 Hard to read', 'var(--danger)'];
+  if (r < 7) return ['🙂 A bit faint', 'var(--mute)'];
+  if (r <= 12) return ['😌 Comfortable', 'var(--accent)'];
+  return ['😬 Harsh (very high contrast)', 'var(--mute)'];
+}
 function renderTheme() {
-  const dark = isDark(), T = THEMES[theme.preset], cur = theme.accent || (dark ? T.dark : T.light).accent;
-  let body = '<h3>🎨 Look & settings</h3><h4>Color palette</h4><div class="swatches">' + Object.entries(THEMES).map(([k, t]) => { const c = dark ? t.dark : t.light; return `<button class="sw ${theme.preset === k ? 'on' : ''}" data-act="preset" data-id="${k}"><i style="background:linear-gradient(135deg,${c.bg} 50%,${c.accent} 50%)"></i>${t.name}</button>`; }).join('') + '</div>';
-  body += `<h4>Light or dark</h4><div class="seg">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([m, l]) => `<button data-act="tmode" data-id="${m}" class="${theme.mode === m ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  body += `<h4>Your own accent color</h4><div style="display:flex;align-items:center;gap:10px"><input type="color" data-accent value="${esc(cur)}"><span class="hint" style="flex:1">Pick any color for buttons, ticks and highlights.</span>${theme.accent ? '<button class="btn small" data-act="accentreset">Reset</button>' : ''}</div>`;
+  const dark = isDark(), p = palette || applyTheme(theme), ratio = contrast(p.ink, p.bg), [lbl, col] = comfortLabel(ratio);
+  const tile = (k, t) => { const c = t.fixed || (dark ? t.dark : t.light); return `<button class="sw ${theme.preset === k ? 'on' : ''}" data-act="preset" data-id="${k}"><i style="background:linear-gradient(135deg,${c.bg} 50%,${c.accent} 50%)"></i>${t.name}${t.note ? `<br><span class="hint">${t.note}</span>` : ''}</button>`; };
+  const fixed = Object.entries(THEMES).filter(([, t]) => t.fixed), pairs = Object.entries(THEMES).filter(([, t]) => !t.fixed);
+  let body = '<h3>🎨 Look & settings</h3>';
+  body += '<div class="hint">Easiest on the eyes: avoid pure white and pure black. Soft, mid-tone colors with gentle contrast. Dim palettes are best at night, light soft ones in daylight.</div>';
+  body += '<h4>Easy on the eyes</h4><div class="swatches">' + fixed.map(([k, t]) => tile(k, t)).join('') + '</div>';
+  body += '<h4>Light &amp; dark pairs</h4><div class="swatches">' + pairs.map(([k, t]) => tile(k, t)).join('') + '</div>';
+  if (!THEMES[theme.preset].fixed) body += `<div style="margin-top:10px"><div class="seg">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([m, l]) => `<button data-act="tmode" data-id="${m}" class="${theme.mode === m ? 'on' : ''}">${l}</button>`).join('')}</div> <span class="hint">Auto follows your device.</span></div>`;
+  body += '<h4>Make it yours</h4>';
+  const pick = (key, label, val) => `<label style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mute)"><input type="color" data-ccol="${key}" value="${esc(val)}">${label}</label>`;
+  body += `<div style="display:flex;gap:14px;flex-wrap:wrap">${pick('bg', 'Background', p.bg)}${pick('card', 'Cards', p.card)}${pick('ink', 'Text', p.ink)}<label style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mute)"><input type="color" data-accent value="${esc(p.accent)}">Accent</label></div>`;
+  body += `<div class="insight" style="margin-top:10px"><b style="color:${col}">${lbl}</b> · text contrast ${ratio.toFixed(1)}:1 <span class="hint">(7–12 is easiest to read for long stretches)</span><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-act="comfort">✨ Make text comfortable</button>${(Object.keys(theme.custom).length || theme.accent) ? '<button class="btn small" data-act="resetcolors">Reset my colors</button>' : ''}</div></div>`;
   body += `<h4>My day starts at</h4><select class="note" data-daystart style="min-height:0">${[0, 1, 2, 3, 4, 5, 6].map(h => `<option value="${h}" ${(cfg.dayStart || 0) === h ? 'selected' : ''}>${h === 0 ? 'Midnight (12 am)' : h + ' am'}</option>`).join('')}</select><div class="hint">Things you log before this hour count toward the previous day. Handy if you stay up late.</div>`;
-  body += '<div class="hint" style="margin-top:12px">Your settings are saved with your account, so it follows you to your other devices.</div>';
+  body += '<div class="hint" style="margin-top:12px">Your settings are saved with your account, so they follow you to your other devices.</div>';
   document.getElementById('modal').innerHTML = closer(body + '<div style="margin-top:16px"><button class="btn primary" data-act="closepanel" style="width:100%">Done</button></div>');
 }
 
@@ -1092,9 +1138,10 @@ document.addEventListener('click', async ev => {
       view = 'all'; closeAll(); toast('Restored ✓'); return render();
     }
     case 'opentheme': closeAll(); th = {}; return render();
-    case 'preset': applyTheme({ ...theme, preset: id, accent: '' }); saveTheme(); return renderTheme();
+    case 'preset': applyTheme({ ...theme, preset: id, accent: '', custom: {} }); saveTheme(); return renderTheme();
+    case 'comfort': { const q = palette; const ink = comfortInk(q.bg, q.ink); applyTheme({ ...theme, custom: { ...theme.custom, ink } }); saveTheme(); return renderTheme(); }
+    case 'resetcolors': applyTheme({ ...theme, accent: '', custom: {} }); saveTheme(); return renderTheme();
     case 'tmode': applyTheme({ ...theme, mode: id }); saveTheme(); return renderTheme();
-    case 'accentreset': applyTheme({ ...theme, accent: '' }); saveTheme(); return renderTheme();
     case 'openac': closeAll(); ac = {}; diagOut = null; return render();
     case 'diag': diagOut = ['Testing…']; renderAccount(); diagOut = await diagnose(); return renderAccount();
     case 'syncnow': setStatus('Syncing…'); await sync(); return renderAccount();
@@ -1125,6 +1172,7 @@ document.addEventListener('change', ev => {
   const el = ev.target;
   if (el.dataset && el.dataset.daystart !== undefined) { cfg.dayStart = Number(el.value) || 0; saveCfg(); cur = todayKey(); go(cur); return; }
   if (el.dataset && el.dataset.accent !== undefined) { applyTheme({ ...theme, accent: el.value }); saveTheme(); renderTheme(); return; }
+  if (el.dataset && el.dataset.ccol !== undefined) { applyTheme({ ...theme, custom: { ...theme.custom, [el.dataset.ccol]: el.value } }); saveTheme(); renderTheme(); return; }
   if (el.dataset && el.dataset.bkfile !== undefined && bk) {
     const f = el.files && el.files[0]; if (!f) return;
     f.text().then(t => { const r = parseBackup(t); if (r.err) { bk.err = r.err; bk.pending = null; } else { bk.err = null; bk.pending = r; } renderBackup(); });
@@ -1150,6 +1198,7 @@ document.addEventListener('keydown', ev => {
 document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.dataset && t.dataset.accent !== undefined) { applyTheme({ ...theme, accent: t.value }); return; }
+  if (t.dataset && t.dataset.ccol !== undefined) { applyTheme({ ...theme, custom: { ...theme.custom, [t.dataset.ccol]: t.value } }); return; }
   if (!t.dataset || t.dataset.note === undefined) return;
   const d = ensureDay(cur); d.notes[t.dataset.note] = t.value; saveDay(cur);
 });
