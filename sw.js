@@ -1,5 +1,5 @@
 // Keeps the app working offline: network first, falls back to the last saved copy.
-const CACHE = 'myday-v5';
+const CACHE = 'myday-v6';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
