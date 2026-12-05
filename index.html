@@ -80,6 +80,13 @@ h1{font-size:20px;margin:0;letter-spacing:-.01em}
 .it{border-top:1px solid var(--line)}
 .it:first-child{border-top:0}
 .itemrow{border-top:0!important}
+.offer{margin:2px 6px 8px 42px;font-size:13px;background:var(--soft);padding:8px 10px;border-radius:10px}
+.item.skipped .tx{color:var(--mute);font-style:italic}
+details.fold{margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:4px 12px;background:var(--card)}
+details.fold>summary{cursor:pointer;font-weight:700;padding:10px 0;color:var(--mute)}
+.jrow{padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.jrow:first-of-type{border-top:0}
+.jrow b{display:block;font-size:12px;color:var(--mute)}
 .ipv{margin:-2px 6px 8px 42px;font-size:14px;color:var(--mute);font-style:italic;white-space:pre-wrap;cursor:pointer;border-left:3px solid var(--soft);padding-left:8px}
 .inote{margin:2px 0 8px;width:calc(100% - 6px)}
 .chip.nb{opacity:.7}
@@ -441,7 +448,7 @@ let days = {};            // key -> {done:{id:{t,a,p?,pt?}}, extras:[{id,a,t,kid
 let cur = todayKey();
 let view = 'all';
 let editMode = false;
-let sum = null, cal = null, st = null, td = null, bk = null, ac = null, th = null, mn = null, tk = null, rm = null, ready = false, pendingRender = false;
+let sum = null, cal = null, st = null, td = null, bk = null, ac = null, th = null, mn = null, tk = null, rm = null, ar = null, ready = false, pendingRender = false;
 let confirmDel = null;
 let openKids = {}, openXKid = {}, openEditKids = {}, openEditDays = {};
 let ui = Object.assign({ collapsed: {}, hideDone: false, checkinOpen: true, ignored: {} }, (function () { try { return JSON.parse(localStorage.getItem('mydaytracker:ui')) || {}; } catch (e) { return {}; } })());
@@ -471,7 +478,7 @@ function todayKey() { return keyOf(new Date(Date.now() - ((typeof cfg !== 'undef
 
 /* every piece of a day / of the config is its own little record with its own timestamp, so two devices can be merged */
 const flatCache = {};
-let actMemo = null, itemMemo = null;
+let actMemo = null, itemMemo = null, skipMemo = null;
 function dayActivity(d) { const ms = dayMains(d); if (!ms.length) return null; const by = {}, ids = {}; ms.forEach(m => { by[m.a] = 1; }); Object.entries(d.done).forEach(([id, v]) => { ids[v.p || id] = 1; }); return { n: ms.length, by, ids }; }
 function activityIndex() {
   if (actMemo) return actMemo;
@@ -480,7 +487,7 @@ function activityIndex() {
   Object.entries(days).forEach(([k, d]) => { const a = dayActivity(d); if (a) idx[k] = a; else delete idx[k]; });
   return (actMemo = idx);
 }
-function touchAct(k) { itemMemo = null; if (!actMemo) return; const a = days[k] ? dayActivity(days[k]) : null; if (a) actMemo[k] = a; else delete actMemo[k]; }
+function touchAct(k) { itemMemo = null; skipMemo = null; if (!actMemo) return; const a = days[k] ? dayActivity(days[k]) : null; if (a) actMemo[k] = a; else delete actMemo[k]; }
 // Streaks. Gentle mode (default): one missed day in a row doesn't break it, and a day that is still pending (today) never does.
 // Strict mode: any missed day breaks it. Days a task isn't scheduled for are skipped.
 function runStats(has, sched, from) {
@@ -499,13 +506,22 @@ function streakOf(areaId) {
   const ks = Object.keys(idx).filter(has).sort();
   return runStats(has, () => true, ks[0]);
 }
+function skipIndex() {
+  if (skipMemo) return skipMemo;
+  const m = {}, add = (k, d) => { Object.keys(d.notes || {}).forEach(x => { if (x.startsWith('skip:') && d.notes[x]) (m[x.slice(5)] = m[x.slice(5)] || new Set()).add(k); }); };
+  localDocKeys().forEach(key => { if (!key.startsWith('day-')) return; const v = lsGet(key); if (v && v.notes) add(key.slice(4), v); });
+  Object.entries(days).forEach(([k, d]) => { Object.values(m).forEach(st => st.delete(k)); add(k, d); });
+  return (skipMemo = m);
+}
+const skipsOf = id => skipIndex()[id] || new Set();
 function itemKeys(id) {
   if (!itemMemo) { itemMemo = {}; const idx = activityIndex(); Object.keys(idx).sort().forEach(k => { Object.keys(idx[k].ids || {}).forEach(i => { (itemMemo[i] = itemMemo[i] || []).push(k); }); }); }
   return itemMemo[id] || [];
 }
 function itemStats(item) {
   const ks = itemKeys(item.id), set = new Set(ks), dys = item.days || [];
-  return runStats(k => set.has(k), k => !dys.length || dys.includes(parseKey(k).getDay()), ks[0]);
+  const sk = skipsOf(item.id);
+  return runStats(k => set.has(k), k => !sk.has(k) && (!dys.length || dys.includes(parseKey(k).getDay())), ks[0]);
 }
 function tierEmoji(n) { return n >= 365 ? '🌈' : n >= 100 ? '👑' : n >= 60 ? '💎' : n >= 30 ? '🏆' : n >= 14 ? '🌟' : n >= 7 ? '⚡' : n >= 3 ? '🔥' : n >= 1 ? '🌿' : '🌱'; }
 function totalTier(n) { return n >= 1000 ? '🌈' : n >= 500 ? '🤩' : n >= 300 ? '👑' : n >= 200 ? '🎆' : n >= 150 ? '💎' : n >= 100 ? '🏆' : n >= 75 ? '🎖️' : n >= 50 ? '🏅' : n >= 30 ? '💪' : n >= 20 ? '🔥' : n >= 10 ? '🌟' : n >= 5 ? '⭐' : n >= 3 ? '🌱' : '✅'; }
@@ -591,7 +607,7 @@ function flattenCfg(c) {
     m['o:' + a.id] = JSON.stringify(a.items.map(i => i.id));
     a.items.forEach(i => {
       const ks = i.kids || [];
-      m['i:' + a.id + ':' + i.id] = JSON.stringify({ text: i.text, days: (i.days && i.days.length) ? i.days : undefined });
+      m['i:' + a.id + ':' + i.id] = JSON.stringify({ text: i.text, days: (i.days && i.days.length) ? i.days : undefined, arch: i.arch ? true : undefined });
       m['o:' + a.id + ':' + i.id] = JSON.stringify(ks.map(k => k.id));
       ks.forEach(k => { m['k:' + a.id + ':' + i.id + ':' + k.id] = JSON.stringify({ text: k.text }); });
     });
@@ -601,7 +617,7 @@ function flattenCfg(c) {
   return m;
 }
 function normCfg(v) {
-  const c = { areas: (v.areas || []).map(a => ({ id: a.id, name: a.name, emoji: a.emoji, items: (a.items || []).map(i => ({ id: i.id, text: i.text, ...(Array.isArray(i.days) && i.days.length ? { days: i.days } : {}), kids: (i.kids || []).map(k => ({ id: k.id, text: k.text })) })) })), theme: v.theme, dayStart: v.dayStart || 0, t: Object.assign({}, v.t), _u: v._u };
+  const c = { areas: (v.areas || []).map(a => ({ id: a.id, name: a.name, emoji: a.emoji, items: (a.items || []).map(i => ({ id: i.id, text: i.text, ...(Array.isArray(i.days) && i.days.length ? { days: i.days } : {}), ...(i.arch ? { arch: true } : {}), kids: (i.kids || []).map(k => ({ id: k.id, text: k.text })) })) })), theme: v.theme, dayStart: v.dayStart || 0, t: Object.assign({}, v.t), _u: v._u };
   if (v.seed) c.seed = true;
   const base = v._u || 0;
   Object.keys(flattenCfg(c)).forEach(k => { if (c.t[k] === undefined) c.t[k] = base; });
@@ -620,7 +636,7 @@ function mergeCfg(a, b) {
   const areas = keys.filter(k => k.startsWith('a:')).map(k => ({ id: k.slice(2), ...JSON.parse(val[k]) }));
   order(areas, 'o:areas');
   areas.forEach(a => {
-    a.items = keys.filter(k => k.startsWith('i:' + a.id + ':')).map(k => { const o = JSON.parse(val[k]); return { id: k.split(':')[2], text: o.text, ...(o.days && o.days.length ? { days: o.days } : {}) }; });
+    a.items = keys.filter(k => k.startsWith('i:' + a.id + ':')).map(k => { const o = JSON.parse(val[k]); return { id: k.split(':')[2], text: o.text, ...(o.days && o.days.length ? { days: o.days } : {}), ...(o.arch ? { arch: true } : {}) }; });
     order(a.items, 'o:' + a.id);
     a.items.forEach(i => {
       i.kids = keys.filter(k => k.startsWith('k:' + a.id + ':' + i.id + ':')).map(k => ({ id: k.split(':')[3], text: JSON.parse(val[k]).text }));
@@ -748,7 +764,7 @@ async function accountAction(mode, email, pw) {
   const j = await authReq(mode === 'up' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { email, password: pw });
   if (!j.access_token) return 'confirm';
   const owner = lsGet('owner');
-  if (owner && owner !== (j.user && j.user.id)) { localDocKeys().forEach(k => { try { localStorage.removeItem(LS + k); } catch (e) {} }); lsSet('lastpull', null); dirty = new Set(); saveDirty(); days = {}; cfg = { areas: [] }; Object.keys(flatCache).forEach(x => delete flatCache[x]); actMemo = null; itemMemo = null; }
+  if (owner && owner !== (j.user && j.user.id)) { localDocKeys().forEach(k => { try { localStorage.removeItem(LS + k); } catch (e) {} }); lsSet('lastpull', null); dirty = new Set(); saveDirty(); days = {}; cfg = { areas: [] }; Object.keys(flatCache).forEach(x => delete flatCache[x]); actMemo = null; itemMemo = null; skipMemo = null; }
   setSession(j); lsSet('owner', j.user.id);
   return 'ok';
 }
@@ -858,6 +874,7 @@ const itemVisible = (i, key) => !i.days || !i.days.length || i.days.includes(par
 function areaCounts(a, d, key) {
   let done = 0, total = 0;
   a.items.forEach(i => {
+    if (i.arch) return;
     if (!itemVisible(i, key || cur) && itemState(i, d) === 'none') return;
     const kids = kidsOf(i);
     if (!kids.length) { total++; if (d.done[i.id]) done++; }
@@ -873,6 +890,7 @@ function toggleItem(areaId, itemId) {
   const area = cfg.areas.find(a => a.id === areaId); if (!area) return;
   const item = area.items.find(i => i.id === itemId); if (!item) return;
   const d = ensureDay(cur), kids = kidsOf(item);
+  delete d.notes['skip:' + itemId];
   if (!kids.length) { if (d.done[itemId]) delete d.done[itemId]; else d.done[itemId] = { t: item.text, a: areaId }; }
   else {
     if (itemState(item, d) === 'full') { delete d.done[itemId]; kids.forEach(k => delete d.done[k.id]); }
@@ -907,7 +925,7 @@ function render() {
   main.className = editMode ? '' : 'lay-' + (ui.layout || 'cards');
   if (!cfg.areas.length && !editMode) main.innerHTML = '<div class="empty">No areas yet. Tap “Edit areas” to create your first one.</div>';
   else main.innerHTML = (editMode ? '' : renderProgress() + (view === 'all' ? renderQuote() + renderCheckin() : '')) + renderCards() + (editMode && view === 'all' ? '<button class="btn" data-act="addarea">＋ Add an area</button>' : '');
-  if (sum) renderSummary(); else if (cal) renderCal(); else if (st) renderStats(); else if (td) renderTidy(); else if (bk) renderBackup(); else if (ac) renderAccount(); else if (th) renderTheme(); else if (tk) renderTask(); else if (rm) renderRem(); else if (mn) renderMenu(); else document.getElementById('modal').innerHTML = '';
+  if (sum) renderSummary(); else if (cal) renderCal(); else if (st) renderStats(); else if (td) renderTidy(); else if (bk) renderBackup(); else if (ac) renderAccount(); else if (th) renderTheme(); else if (ar) renderArchive(); else if (tk) renderTask(); else if (rm) renderRem(); else if (mn) renderMenu(); else document.getElementById('modal').innerHTML = '';
 }
 function renderBanner() {
   let h = '';
@@ -978,11 +996,14 @@ const openNote = {};
 function itemRows(a, i, d) {
   const kids = kidsOf(i), s = itemState(i, d), n = kids.filter(k => d.done[k.id]).length, note = d.notes[i.id] || '', ist = itemStats(i);
   const openK = kids.length && openKids[i.id];
-  let h = `<div class="it ${openNote[i.id] || openK ? 'open' : ''}"><div class="itemrow"><button class="item ${s === 'full' ? 'done' : s === 'part' ? 'part' : ''}" data-act="toggle" data-a="${esc(a.id)}" data-id="${esc(i.id)}"><span class="box">${s === 'full' ? '✓' : s === 'part' ? '–' : ''}</span><span class="tx">${esc(i.text)}</span></button>`;
+  const skipped = s === 'none' && !!d.notes['skip:' + i.id], nsk = skipsOf(i.id).size, offer = nsk >= 3 && nsk > ((ui.keepAt || {})[i.id] || 0);
+  let h = `<div class="it ${openNote[i.id] || openK || offer ? 'open' : ''}"><div class="itemrow"><button class="item ${s === 'full' ? 'done' : s === 'part' ? 'part' : ''} ${skipped ? 'skipped' : ''}" data-act="toggle" data-a="${esc(a.id)}" data-id="${esc(i.id)}"><span class="box">${s === 'full' ? '✓' : s === 'part' ? '–' : skipped ? '⏭' : ''}</span><span class="tx">${esc(i.text)}${skipped ? ' <span class="hint">· skipped today</span>' : ''}</span></button>`;
   if (ist.total > 0) h += `<button class="chip" data-act="itemsk" data-a="${esc(a.id)}" data-id="${esc(i.id)}" title="Streak & history">${ist.cur >= 2 ? '🔥' + ist.cur + ' · ' : ''}${totalTier(ist.total)}${ist.total}</button>`;
   h += `<button class="chip nb ${note ? 'on' : ''}" data-act="inote" data-id="${esc(i.id)}" title="Write a note">${note ? '📝' : '✎'}</button>`;
+  if (s === 'none') h += `<button class="chip nb" data-act="skip" data-id="${esc(i.id)}" title="${skipped ? 'Undo skip' : 'Skip today'}">${skipped ? '↩' : '⏭'}</button>`;
   if (kids.length) h += `<button class="kt" data-act="kidopen" data-id="${esc(i.id)}">${n}/${kids.length} ${openKids[i.id] ? '▾' : '▸'}</button>`;
   h += '</div>';
+  if (offer) h += `<div class="offer">Skipped ${nsk} times. Want to set “${esc(i.text)}” aside? Its notes and history stay in your journal.<div style="margin-top:6px;display:flex;gap:6px"><button class="btn small" data-act="archive" data-a="${esc(a.id)}" data-id="${esc(i.id)}">🗄 Archive</button><button class="btn small" data-act="keep" data-id="${esc(i.id)}">Keep here</button></div></div>`;
   if (openNote[i.id]) h += `<textarea class="note inote" data-note="${esc(i.id)}" placeholder="Write about it — how it went, how you felt…">${esc(note)}</textarea>`;
   else if (note) h += `<div class="ipv" data-act="inote" data-id="${esc(i.id)}">${esc(note)}</div>`;
   if (openK) kids.forEach(k => {
@@ -996,10 +1017,11 @@ function renderCard(a, d) {
   const extras = d.extras.filter(e => e.a === a.id), sk = streakOf(a.id);
   let h = `<div class="card ${folded ? 'folded' : ''}"><h2 data-act="fold" data-a="${esc(a.id)}"><span class="chev">${folded ? '▸' : '▾'}</span><span>${esc(a.emoji)}</span><span>${esc(a.name)}</span><span class="cnt">${sk.cur >= 2 ? '🔥' + sk.cur + ' · ' : ''}${done + extras.length ? '✓ ' + (done + extras.length) : ''}</span></h2>`;
   if (folded) return h + '</div>';
-  if (!a.items.length) h += '<div class="empty" style="padding:8px">No items yet. Use “Edit areas” to add some.</div>';
+  if (!a.items.some(i => !i.arch)) h += '<div class="empty" style="padding:8px">No items yet. Use “Edit areas” to add some.</div>';
   let hidden = 0, notToday = 0;
   h += '<div class="items">';
   a.items.forEach(i => {
+    if (i.arch) return;
     if (!itemVisible(i, cur) && itemState(i, d) === 'none') { notToday++; return; }
     if (ui.hideDone && itemState(i, d) === 'full') { hidden++; return; }
     h += itemRows(a, i, d);
@@ -1025,7 +1047,7 @@ function renderCard(a, d) {
 function renderEditCard(a) {
   let h = `<div class="card"><div class="edit-row"><input class="emoji" data-edit="aemoji" data-a="${esc(a.id)}" value="${esc(a.emoji)}" maxlength="4"><input data-edit="aname" data-a="${esc(a.id)}" value="${esc(a.name)}" maxlength="40"></div>`;
   h += '<span class="lbl">Things I do here. ⤷ = branches (parts I might do separately) · 📅 = only on certain days of the week.</span>';
-  a.items.forEach(i => {
+  a.items.filter(i => !i.arch).forEach(i => {
     const kids = kidsOf(i), dys = i.days || [];
     h += `<div class="edit-row"><input data-edit="item" data-a="${esc(a.id)}" data-id="${esc(i.id)}" value="${esc(i.text)}" maxlength="120"><button class="btn small ${openEditKids[i.id] || kids.length ? 'on' : ''}" data-act="editkids" data-id="${esc(i.id)}" title="Branches">⤷${kids.length ? ' ' + kids.length : ''}</button><button class="btn small ${openEditDays[i.id] || dys.length ? 'on' : ''}" data-act="editdays" data-id="${esc(i.id)}" title="Only on certain days">📅${dys.length ? ' ' + (dys.length <= 2 ? dys.map(n => WD[n]).join(' ') : dys.length + 'd') : ''}</button><button class="btn small" data-act="delitem" data-a="${esc(a.id)}" data-id="${esc(i.id)}" aria-label="Remove">✕</button></div>`;
     if (openEditDays[i.id]) h += `<div class="edit-row kid" style="flex-wrap:wrap;gap:4px">${WD.map((w, n) => `<button class="btn small ${dys.includes(n) ? 'on' : ''}" data-act="toggleday" data-a="${esc(a.id)}" data-id="${esc(i.id)}" data-d="${n}">${w}</button>`).join('')}<div class="hint" style="width:100%">Show this task only on the days you pick. None picked = every day.</div></div>`;
@@ -1039,6 +1061,16 @@ function renderEditCard(a) {
   return h;
 }
 
+function renderArchive() {
+  const list = []; cfg.areas.forEach(a => a.items.forEach(i => { if (i.arch) list.push({ a, i }); }));
+  let b = '<h3>🗄 Archive</h3><div class="hint">Archived topics leave your daily page, but their notes and history stay in your journal and reports.</div>';
+  if (!list.length) b += '<div class="empty">Nothing archived. When you skip something three times, I’ll offer to set it aside.</div>';
+  list.forEach(({ a, i }) => {
+    const st = itemStats(i), ks = itemKeys(i.id), sk = skipsOf(i.id).size;
+    b += `<div class="jrow"><b>${esc(a.emoji)} ${esc(a.name)}</b>${esc(i.text)}<div class="hint">${st.total ? 'Done ' + st.total + ' time' + (st.total === 1 ? '' : 's') + (st.last ? ' · last ' + fmtShort(st.last) : '') : 'Never ticked'}${sk ? ' · skipped ' + sk + '×' : ''}</div><button class="btn small" style="margin-top:6px" data-act="restore" data-id="${esc(i.id)}">↩ Restore</button></div>`;
+  });
+  document.getElementById('modal').innerHTML = closer(b + '<div style="margin-top:14px"><button class="btn primary" data-act="closepanel" style="width:100%">Close</button></div>');
+}
 function renderTask() {
   const area = cfg.areas.find(a => a.id === tk.a), item = area && area.items.find(i => i.id === tk.id);
   if (!item) { closeAll(); return render(); }
@@ -1110,8 +1142,10 @@ function renderMenu() {
   const row = (act, icon, label, sub) => `<button class="menurow" data-act="${act}"><span class="mi">${icon}</span><span class="ml">${label}${sub ? `<span class="hint">${sub}</span>` : ''}</span></button>`;
   let b = '<h3>Menu</h3>';
   b += row('menuedit', '✏️', editMode ? 'Done editing' : 'Edit areas', 'Rename, add tasks and branches, choose days');
-  b += row('openstats', '📊', 'Stats & streaks', 'Reports, trends, how you felt');
+  b += row('openstats', '📓', 'Journal stats', 'Days I wrote, topics I returned to, streaks');
   b += row('opentidy', '🧹', 'Tidy up', 'Duplicates and merging items');
+  const nArch = cfg.areas.reduce((n, a) => n + a.items.filter(i => i.arch).length, 0);
+  b += row('openar', '🗄', 'Archive', nArch ? nArch + ' set aside — restore any time' : 'Topics you’ve set aside');
   b += row('cyclelay', '🧩', 'Layout: ' + (LAYOUTS.find(l => l[0] === (ui.layout || 'cards')) || LAYOUTS[0])[1], 'Tap to switch how the page looks');
   b += row('openrm', '🔔', 'Reminders & inspiration', 'Daily reminder, verse of the day, streak style');
   b += row('opentheme', '🎨', 'Look & settings', 'Colors, when my day starts');
@@ -1262,6 +1296,17 @@ async function renderStats() {
     ms.forEach(m => { byArea[m.a] = (byArea[m.a] || 0) + 1; const it = m.id && itemById[m.id]; const key = it ? 'id:' + m.id : 't:' + m.t.toLowerCase().trim(); (byThing[key] = byThing[key] || { t: it ? it.text : m.t, n: 0 }).n++; });
     METRICS.forEach(m => { const v = d.scores[m.k]; if (v) { pts[m.k].push({ i, v }); sums[m.k].push(v); } });
   });
+  const wrote = [], touched = {};
+  keys.forEach(k => {
+    const d = days[k], ns = Object.entries(d.notes || {}).filter(([x, v]) => v && String(v).trim() && !x.startsWith('skip:'));
+    if (ns.length) wrote.push({ k, txt: ns.map(x => String(x[1]).trim()).join(' · ') });
+    const ids = new Set(); Object.entries(d.done).forEach(([id, v]) => ids.add(v.p || id)); ns.forEach(([x]) => { if (itemById[x]) ids.add(x); });
+    ids.forEach(id => { const it = itemById[id]; if (it) (touched[it.id] = touched[it.id] || { t: it.text, n: 0 }).n++; });
+  });
+  const returned = Object.values(touched).filter(x => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 8), maxR = returned.length ? returned[0].n : 1;
+  let journal = `<div class="tiles"><div class="tile"><b>${wrote.length}</b><span>days I wrote · of ${n}</span></div><div class="tile"><b>${Object.values(touched).filter(x => x.n >= 2).length}</b><span>topics I returned to</span></div></div>`;
+  journal += '<h4>✍️ Days I wrote</h4>' + (wrote.length ? wrote.slice().reverse().slice(0, 6).map(w => `<div class="jrow"><b>${esc(fmtShort(w.k))}</b>${esc(w.txt.length > 110 ? w.txt.slice(0, 110) + '…' : w.txt)}</div>`).join('') : '<div class="hint">No notes in this period yet — tap ✎ beside any task to write.</div>');
+  journal += '<h4>🔁 Topics I returned to</h4>' + (returned.length ? returned.map(t => `<div class="hb"><span class="l">${esc(t.t)}</span><div class="bar"><i style="width:${Math.round(t.n / maxR * 100)}%"></i></div><b>${t.n}d</b></div>`).join('') : '<div class="hint">Come back to the same thing on two or more days and it shows up here.</div>');
   const sk = streakOf(null);
   const areaName = id => { const a = cfg.areas.find(x => x.id === id); return a ? `${a.emoji} ${a.name}` : '• Other'; };
   const areaRows = Object.entries(byArea).sort((a, b) => b[1] - a[1]);
@@ -1282,26 +1327,27 @@ async function renderStats() {
   });
   ins.sort((a, b) => b.diff - a.diff);
   const bestWd = wd.indexOf(maxW);
-  let body = `<div class="tiles">
+  let body = '';
+  let cb = `<div class="tiles">
     <div class="tile"><b>${total}</b><span>things done</span></div>
     <div class="tile"><b>${active}/${n}</b><span>active days</span></div>
     <div class="tile"><b>${sk.cur}🔥</b><span>day streak · best ${sk.best}</span></div>
     <div class="tile"><b>${best.n}</b><span>best day${best.k ? ' · ' + esc(parseKey(best.k).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) : ''}</span></div></div>`;
-  if (total) body += `<div class="insight">You were most active on <b>${['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][bestWd]}</b>${areaRows.length ? ` and spent the most effort on <b>${esc(areaName(areaRows[0][0]))}</b>` : ''}.</div>`;
+  if (total) cb += `<div class="insight">You were most active on <b>${['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][bestWd]}</b>${areaRows.length ? ` and spent the most effort on <b>${esc(areaName(areaRows[0][0]))}</b>` : ''}.</div>`;
   ins.slice(0, 3).forEach(x => { body += `<div class="insight">💡 ${esc(x.text)} <span class="hint">(a pattern, not proof of cause)</span></div>`; });
-  body += '<h4>By area</h4>' + (areaRows.length ? areaRows.map(([id, c]) => `<div class="hb"><span class="l">${esc(areaName(id))}</span><div class="bar"><i style="width:${Math.round(c / maxA * 100)}%"></i></div><b>${c}</b></div>`).join('') : '<div class="hint">Nothing yet.</div>');
-  body += '<h4>Streaks <span style="text-transform:none;letter-spacing:0">(now · best)</span></h4>' + [['✨ Overall', null]].concat(cfg.areas.map(a => [a.emoji + ' ' + a.name, a.id])).map(([lbl, id]) => { const q = streakOf(id); return `<div class="hb" style="grid-template-columns:110px 1fr 74px"><span class="l">${esc(lbl)}</span><div class="bar"><i style="width:${q.best ? Math.round(q.cur / q.best * 100) : 0}%"></i></div><b>🔥${q.cur} · ${q.best}</b></div>`; }).join('');
-  body += '<h4>Most repeated</h4>' + (things.length ? things.map(t => `<div class="hb"><span class="l">${esc(t.t)}</span><div class="bar"><i style="width:${Math.round(t.n / maxT * 100)}%"></i></div><b>${t.n}</b></div>`).join('') : '<div class="hint">Nothing yet.</div>');
-  body += '<h4>Days of the week</h4><div class="wdbars">' + wd.map((c, i) => `<div><i style="height:${Math.round(c / maxW * 56) + 2}px"></i>${WD[i][0]}</div>`).join('') + '</div>';
+  cb += '<h4>By area</h4>' + (areaRows.length ? areaRows.map(([id, c]) => `<div class="hb"><span class="l">${esc(areaName(id))}</span><div class="bar"><i style="width:${Math.round(c / maxA * 100)}%"></i></div><b>${c}</b></div>`).join('') : '<div class="hint">Nothing yet.</div>');
+  cb += '<h4>Streaks <span style="text-transform:none;letter-spacing:0">(now · best)</span></h4>' + [['✨ Overall', null]].concat(cfg.areas.map(a => [a.emoji + ' ' + a.name, a.id])).map(([lbl, id]) => { const q = streakOf(id); return `<div class="hb" style="grid-template-columns:110px 1fr 74px"><span class="l">${esc(lbl)}</span><div class="bar"><i style="width:${q.best ? Math.round(q.cur / q.best * 100) : 0}%"></i></div><b>🔥${q.cur} · ${q.best}</b></div>`; }).join('');
+  cb += '<h4>Most repeated</h4>' + (things.length ? things.map(t => `<div class="hb"><span class="l">${esc(t.t)}</span><div class="bar"><i style="width:${Math.round(t.n / maxT * 100)}%"></i></div><b>${t.n}</b></div>`).join('') : '<div class="hint">Nothing yet.</div>');
+  cb += '<h4>Days of the week</h4><div class="wdbars">' + wd.map((c, i) => `<div><i style="height:${Math.round(c / maxW * 56) + 2}px"></i>${WD[i][0]}</div>`).join('') + '</div>';
   body += '<h4>How I felt</h4>';
   METRICS.forEach(m => {
     const arr = sums[m.k], avg = arr.length ? (arr.reduce((s, x) => s + x, 0) / arr.length).toFixed(1) : '–';
     body += `<div class="sparkrow"><div class="sh"><span>${m.emo[Math.max(0, Math.round(avg) - 1) || 0]} ${m.name}</span><b>${avg === '–' ? '–' : 'avg ' + avg}</b></div>${spark(pts[m.k], n, m.bad)}</div>`;
   });
   document.getElementById('modal').innerHTML = closer(`
-    <div class="sum-head" style="flex-wrap:wrap"><h3>📊 My stats</h3>
+    <div class="sum-head" style="flex-wrap:wrap"><h3>📓 Journal stats</h3>
       <div class="seg">${[[7, '7 days'], [30, '30 days'], [90, '90 days']].map(([r, l]) => `<button data-act="srange" data-id="${r}" class="${st.range === r ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    ${body}<div style="margin-top:16px"><button class="btn" data-act="closepanel" style="width:100%">Close</button></div>`);
+    ${journal}<details class="fold"><summary>📈 Activity counts &amp; streaks</summary>${cb}</details>${body}<div style="margin-top:16px"><button class="btn" data-act="closepanel" style="width:100%">Close</button></div>`);
 }
 
 /* ---------- tidy ---------- */
@@ -1409,7 +1455,7 @@ async function copyText(t) {
 
 /* ---------- events ---------- */
 async function go(k) { cur = k; await getDay(k); render(); [-6, -5, -4, -3, -2, -1].forEach(n => getDay(addDays(k, n)).then(renderWeek)); }
-const closeAll = () => { sum = cal = st = td = bk = ac = th = mn = tk = rm = null; };
+const closeAll = () => { sum = cal = st = td = bk = ac = th = mn = tk = rm = ar = null; };
 document.addEventListener('click', async ev => {
   if (ev.target.closest('[data-stop]') && !ev.target.closest('[data-act]')) return;
   const el = ev.target.closest('[data-act]'); if (!el) return;
@@ -1472,6 +1518,11 @@ document.addEventListener('click', async ev => {
     case 'summary': closeAll(); sum = { range: 'day', from: addDays(cur, -6), to: cur }; return render();
     case 'opencal': closeAll(); cal = { month: cur.slice(0, 7) }; return render();
     case 'openstats': closeAll(); st = { range: 30 }; return render();
+    case 'skip': { const d = ensureDay(cur), key = 'skip:' + id; if (d.notes[key]) delete d.notes[key]; else { d.notes[key] = '1'; if (d.done[id]) delete d.done[id]; } saveDay(cur); return render(); }
+    case 'archive': { const it = area && area.items.find(x => x.id === id); if (it) { it.arch = true; saveCfg(); toast('Archived — find it in More → Archive', 2800); } return render(); }
+    case 'keep': ui.keepAt = ui.keepAt || {}; ui.keepAt[id] = skipsOf(id).size; saveUi(); return render();
+    case 'openar': closeAll(); ar = {}; return render();
+    case 'restore': { cfg.areas.forEach(a => a.items.forEach(x => { if (x.id === id) { delete x.arch; ui.keepAt = ui.keepAt || {}; ui.keepAt[id] = skipsOf(id).size; } })); saveUi(); saveCfg(); toast('Restored to your daily page ✓'); return render(); }
     case 'layout': ui.layout = id; saveUi(); return render();
     case 'cyclelay': { closeAll(); const ks = LAYOUTS.map(l => l[0]); ui.layout = ks[(ks.indexOf(ui.layout || 'cards') + 1) % ks.length]; saveUi(); return render(); }
     case 'inote': { openNote[id] = !openNote[id]; render(); if (openNote[id]) { const t = document.querySelector(`textarea[data-note="${id}"]`); if (t) t.focus(); } return; }
